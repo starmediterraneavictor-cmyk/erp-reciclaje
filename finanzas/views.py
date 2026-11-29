@@ -213,6 +213,7 @@ def nueva_factura(request):
     ).distinct().order_by('-fecha')
 
     context = {
+        'factura': factura,
         'clientes': Cliente.objects.all().order_by('nombre'),
         'proveedores': Proveedor.objects.all().order_by('nombre'),
         'proveedores_json': list(Proveedor.objects.values('id', 'nombre', 'tipo')),
@@ -220,16 +221,8 @@ def nueva_factura(request):
         'tipos': Factura.TIPO_FACTURA,
         'categorias': Factura.CATEGORIAS,
         'estados': Factura.ESTADO_PAGO,
-        'fecha_actual': datetime.now().strftime('%Y-%m-%d'),
-        
-        'tipo_defecto': tipo_defecto,
-        'cliente_defecto': cliente_defecto,
-        'proveedor_defecto': proveedor_defecto,
-        'pedido_defecto': pedido_defecto,
-        'categoria_defecto': categoria_defecto,
-        'bloqueado': bloqueado,
     }
-    return render(request, 'finanzas/nueva_factura.html', context)
+    return render(request, 'finanzas/editar_factura.html', context)   
 
 
 
