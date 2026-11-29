@@ -120,8 +120,9 @@
                     <td>
                         <a href="{% url 'detalle_pedido' p.id %}?return_url={{ request.GET.urlencode|urlencode }}"><strong>{{ p.numero_pedido }}</strong></a>
                         
-                        {% if p.factura_activa %}
-                            <br><a href="{% url 'editar_factura' p.factura_activa.id %}" class="badge bg-success text-decoration-none" title="Ver factura">💰 {{ p.factura_activa.numero_factura }}</a>
+                        <!-- 🆕 Mostramos el badge de la primera factura asociada -->
+                        {% if p.facturas.exists %}
+                            <br><a href="{% url 'editar_factura' p.facturas.first.id %}" class="badge bg-success text-decoration-none" title="Ver factura">💰 {{ p.facturas.first.numero_factura }}</a>
                         {% endif %}
 
                         {% if p.venta_asociada %}
@@ -149,11 +150,9 @@
                         {% else %}<span class="badge bg-secondary">{{ p.get_estado_display }}</span>{% endif %}
                     </td>
                     
-                    <!-- 🆕 CELDA CORREGIDA: Cantidad Real -->
                     <td class="text-end">
                         {% if p.peso_real_tn %}
                             <div class="fw-bold text-success" style="font-size: 1.1em;">{{ p.peso_real_tn|formato_es }} tn</div>
-                            <!-- 🆕 Peso previsto más grande y oscuro -->
                             <div class="text-dark fw-semibold" style="font-size: 0.9em;">(Prev: {{ p.total_kg|formato_es }} tn)</div>
                         {% else %}
                             <div class="fw-bold" style="font-size: 1.1em;">{{ p.total_kg|formato_es }} tn</div>
@@ -173,8 +172,12 @@
                     </td>
                     <td class="text-end">
                         <strong>{{ p.total_importe|formato_es }} €</strong>
-                        {% if p.tiene_factura_activa %}<br><span class="badge bg-success" title="Factura emitida">💰 Facturado</span>
-                        {% else %}<br><span class="badge bg-secondary" title="Sin factura activa">⏳ Sin factura</span>{% endif %}
+                        <!-- 🆕 Comprobamos las facturas activas -->
+                        {% if p.facturas.exists %}
+                            <br><span class="badge bg-success" title="Factura emitida">💰 Facturado</span>
+                        {% else %}
+                            <br><span class="badge bg-secondary" title="Sin factura activa">⏳ Sin factura</span>
+                        {% endif %}
                     </td>
                     <td class="text-center">
                         <a href="{% url 'detalle_pedido' p.id %}?return_url={{ request.GET.urlencode|urlencode }}" class="btn btn-outline-secondary btn-sm" title="Ver detalle"><i class="bi bi-eye"></i></a>

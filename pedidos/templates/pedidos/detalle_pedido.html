@@ -60,7 +60,7 @@
                 </ul>
             </div>
             {% else %}
-            <a href="{% url 'registrar_pago_cuenta' cuenta_pagar_existente.id %}" class="btn btn-info">
+            <a href="{% url 'cuentas_por_pagar' %}?buscar={{ pedido.numero_pedido }}" class="btn btn-info">
                 <i class="bi bi-receipt"></i> Ver Cuenta por Pagar (Definitiva)
             </a>
             {% endif %}

@@ -31,7 +31,7 @@ def lista_pedidos(request):
     OrigenVenta.objects.filter(pedido_compra__isnull=True).delete()
 
     # Base queryset
-    pedidos = Pedido.objects.all().order_by('-fecha')
+    pedidos = Pedido.objects.prefetch_related('facturas').all().order_by('-fecha')
 
     # --- Filtros ---
     tipo = request.GET.get('tipo', '')
