@@ -60,8 +60,9 @@
                 </ul>
             </div>
             {% else %}
-            <a href="{% url 'cuentas_por_pagar' %}?buscar={{ pedido.numero_pedido }}" class="btn btn-info">
-                <i class="bi bi-receipt"></i> Ver Cuenta por Pagar (Definitiva)
+            <!-- 🆕 Si ya existe la factura, llevamos directamente a la lista general de deudas -->
+            <a href="{% url 'cuentas_por_pagar' %}" class="btn btn-info">
+                <i class="bi bi-receipt"></i> Ver Cuentas por Pagar
             </a>
             {% endif %}
         {% endif %}
