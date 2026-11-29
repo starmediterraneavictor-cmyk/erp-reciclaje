@@ -608,7 +608,15 @@ class Comision(models.Model):
         if self.tipo == 'PORCENTAJE':
             return self.pedido.total_importe * (self.valor / 100)
         elif self.tipo == 'TN':
-            return self.pedido.total_kg * self.valor
+            # 🆕 Usamos el peso real si existe, si no las pesadas, si no el previsto
+            if self.pedido.peso_real_tn is not None:
+                peso_base = self.pedido.peso_real_tn
+            elif self.pedido.pesadas.exists():
+                peso_base = sum(p.peso_real_tn for p in self.pedido.pesadas.all())
+            else:
+                peso_base = self.pedido.total_kg
+            
+            return peso_base * self.valor
         return self.valor
 
     class Meta:
