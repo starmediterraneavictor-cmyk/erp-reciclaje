@@ -123,12 +123,20 @@ class Pedido(models.Model):
     def tipos_materiales(self):
         tipos = set()
         for detalle in self.detalles.all():
-            tipo_mat = getattr(detalle.material, 'tipo', None) or getattr(detalle.material, 'categoria', None)
+            tipo_mat = getattr(detalle.material, 'tipo', None)
+            subgrupo_mat = getattr(detalle.material, 'subgrupo', None)
+
+            nombre_completo = ""
             if tipo_mat:
-                if hasattr(tipo_mat, 'nombre'):
-                    tipos.add(str(tipo_mat.nombre))
-                else:
-                    tipos.add(str(tipo_mat))
+                nombre_completo = str(tipo_mat.nombre)
+                
+                # 🆕 Si hay subgrupo, lo añadimos entre paréntesis
+                if subgrupo_mat:
+                    nombre_completo += f" ({subgrupo_mat.nombre})"
+            
+            if nombre_completo:
+                tipos.add(nombre_completo)
+        
         return list(tipos)
     
     @property
