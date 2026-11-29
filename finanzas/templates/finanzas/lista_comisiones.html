@@ -5,109 +5,11 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h2>💼 Comisiones de Comerciales</h2>
-</div>
-
-<div class="row">
-    {% for d in datos_comerciales %}
-    <div class="col-md-6 mb-4">
-        <div class="card card-custom h-100">
-            <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                <h5 class="mb-0">👤 {{ d.comercial.nombre }}</h5>
-                <div>
-                    <span class="badge bg-primary fs-6" title="Total comisiones">Total: {{ d.total_comision|formato_es }} €</span>
-                </div>
-            </div>
-            <div class="card-body">
-                
-                <!-- Resumen de pagos -->
-                <div class="row mb-3">
-                    <div class="col-6">
-                        <div class="p-2 bg-success bg-opacity-10 rounded text-center border border-success">
-                            <small class="text-success fw-bold">Pagado</small><br>
-                            <strong>{{ d.total_pagado|formato_es }} €</strong>
-                        </div>
-                    </div>
-                    <div class="col-6">
-                        <div class="p-2 bg-danger bg-opacity-10 rounded text-center border border-danger">
-                            <small class="text-danger fw-bold">Pendiente</small><br>
-                            <strong>{{ d.total_pendiente|formato_es }} €</strong>
-                        </div>
-                    </div>
-                </div>
-
-                <table class="table table-sm table-hover align-middle">
-                    <thead>
-                        <tr>
-                            <th>Pedido</th>
-                            <th>Cliente</th>
-                            <th class="text-end">Comisión</th>
-                            <th class="text-center">Estado / Fecha</th>
-                            <th class="text-center">Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for c in d.comisiones %}
-                        <tr>
-                            <td><a href="{% url 'detalle_pedido' c.pedido.id %}">{{ c.pedido.numero_pedido }}</a></td>
-                            <td>
-                                {{ c.pedido.entidad_nombre|truncatechars:20 }}<br>
-                                <small class="text-muted">{{ c.pedido.tipos_materiales|join:", " }}</small>
-                            </td>
-                            <td class="text-end text-success fw-bold">{{ c.importe_comision|formato_es }} €</td>
-                            <td class="text-center">
-                                {% if c.pagado %}
-                                    <span class="badge bg-success mb-1">Pagado</span>
-                                    <form method="POST" class="d-flex gap-1 justify-content-center">
-                                        {% csrf_token %}
-                                        <input type="hidden" name="comision_id" value="{{ c.id }}">
-                                        <input type="hidden" name="accion" value="editar_fecha">
-                                        <input type="date" name="fecha_pago" value="{{ c.fecha_pago|date:'Y-m-d' }}" class="form-control form-control-sm" style="width: 120px; font-size: 0.75rem;">
-                                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="Actualizar fecha"><i class="bi bi-check"></i></button>
-                                    </form>
-                                {% else %}
-                                    <span class="badge bg-warning text-dark mb-1">Pendiente</span>
-                                    <form method="POST" class="d-flex gap-1 justify-content-center">
-                                        {% csrf_token %}
-                                        <input type="hidden" name="comision_id" value="{{ c.id }}">
-                                        <input type="hidden" name="accion" value="pagar">
-                                        <input type="date" name="fecha_pago" value="{{ fecha_actual }}" class="form-control form-control-sm" style="width: 120px; font-size: 0.75rem;" required>
-                                        <button type="submit" class="btn btn-sm btn-success" title="Marcar como pagado"><i class="bi bi-check-circle"></i></button>
-                                    </form>
-                                {% endif %}
-                            </td>
-                            <td class="text-center">
-                                {% if c.pagado %}
-                                    <form method="POST" style="display:inline;">
-                                        {% csrf_token %}
-                                        <input type="hidden" name="comision_id" value="{{ c.id }}">
-                                        <input type="hidden" name="accion" value="desmarcar">
-                                        <button type="submit" class="btn btn-outline-danger btn-sm" title="Desmarcar pago">
-                                            <i class="bi bi-x-circle"></i>
-                                        </button>
-                                    </form>
-                                {% endif %}
-                            </td>
-                        </tr>
-                        {% empty %}
-                        <tr><td colspan="5" class="text-center text-muted py-3">Sin comisiones</td></tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-    {% empty %}
-    <div class="col-12 text-center py-5">
-        <h4 class="text-muted">No hay comisiones registradas.</h4>
-    </div>
-    {% endfor %}
-</div>
-
-<!-- 🆕 Paginación (Fuera del bucle, al final del contenedor) -->
-{% if page_obj.has_other_pages %}
-<div class="d-flex justify-content-center mt-4">
+    
+    <!-- 🆕 PAGINACIÓN ARRIBA -->
+    {% if page_obj.has_other_pages %}
     <nav aria-label="Navegación de páginas">
-        <ul class="pagination">
+        <ul class="pagination pagination-sm mb-0">
             {% if page_obj.has_previous %}
             <li class="page-item">
                 <a class="page-link" href="?page={{ page_obj.previous_page_number }}">
@@ -131,6 +33,14 @@
             {% endif %}
         </ul>
     </nav>
+    {% endif %}
 </div>
-{% endif %}
+
+<div class="row">
+    {% for d in datos_comerciales %}
+    <!-- ... (resto del código de las tarjetas) ... -->
+    {% endfor %}
+</div>
+
+<!-- 🆕 Eliminamos el bloque de paginación de aquí abajo -->
 {% endblock %}
