@@ -275,13 +275,16 @@ def editar_factura(request, factura_id):
             messages.error(request, f'❌ Error: {str(e)}')
 
 
-    # 🆕 FILTRO POR PROVEEDOR
+    # 🆕 FILTRO INTELIGENTE: Solo mostramos pedidos libres o los ya asociados a ESTA factura
     if factura.tipo == 'GASTO' and factura.proveedor:
         pedidos_disponibles = Pedido.objects.filter(
-            Q(proveedor=factura.proveedor) | Q(id__in=factura.pedidos.all())
-        ).order_by('-fecha')
+            Q(proveedor=factura.proveedor) & (Q(facturas__isnull=True) | Q(id__in=factura.pedidos.all()))
+        ).distinct().order_by('-fecha')
     else:
-        pedidos_disponibles = Pedido.objects.all().order_by('-fecha')[:200]
+        # Si no es gasto o no tiene proveedor, mostramos los libres y los ya asociados
+        pedidos_disponibles = Pedido.objects.filter(
+            Q(facturas__isnull=True) | Q(id__in=factura.pedidos.all())
+        ).distinct().order_by('-fecha')[:200]
 
     context = {
         'factura': factura,
