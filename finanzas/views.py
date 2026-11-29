@@ -1099,7 +1099,10 @@ def lista_comisiones(request):
     
     datos_comerciales = []
     for com in comerciales:
-        comisiones = com.comision_set.all().select_related('pedido')
+        # 🆕 Excluimos las comisiones de pedidos en PREVISIÓN o CANCELADOS
+        comisiones = com.comision_set.exclude(
+            pedido__estado__in=['PREVISION', 'CANCELADO']
+        ).select_related('pedido')
         total_comision = sum(c.importe_comision for c in comisiones)
         total_pagado = sum(c.importe_comision for c in comisiones if c.pagado)
         total_pendiente = total_comision - total_pagado
