@@ -39,7 +39,6 @@
 
         {# Cuenta por pagar: solo para pedidos de compra o maquila #}
         {% if pedido.tipo == 'COMPRA_MAT' or pedido.tipo == 'MAQUILA' %}
-            {# 🆕 Solo ocultamos si existe la cuenta por pagar de la factura definitiva #}
             {% if not cuenta_pagar_existente %}
             <div class="btn-group">
                 <button type="button" class="btn btn-danger dropdown-toggle" data-bs-toggle="dropdown">
@@ -52,7 +51,6 @@
                         </a>
                     </li>
                     <li>
-                        <!-- 🆕 AQUÍ APUNTAMOS A NUEVA_FACTURA -->
                         <a class="dropdown-item" href="{% url 'nueva_factura' %}?pedido_id={{ pedido.id }}&tipo=definitiva">
                             <i class="bi bi-receipt"></i> 2. Registrar Factura Definitiva
                         </a>
@@ -60,9 +58,9 @@
                 </ul>
             </div>
             {% else %}
-            <!-- 🆕 Si ya existe la factura, llevamos directamente a la lista general de deudas -->
-            <a href="{% url 'cuentas_por_pagar' %}" class="btn btn-info">
-                <i class="bi bi-receipt"></i> Ver Cuentas por Pagar
+            <!-- 🆕 Filtramos por el nombre del proveedor -->
+            <a href="{% url 'cuentas_por_pagar' %}?buscar={{ pedido.proveedor.nombre|urlencode }}" class="btn btn-info">
+                <i class="bi bi-receipt"></i> Ver Cuentas del Proveedor
             </a>
             {% endif %}
         {% endif %}
