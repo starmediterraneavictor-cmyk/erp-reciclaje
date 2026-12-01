@@ -193,22 +193,33 @@ def nueva_factura(request):
         
         pedido_defecto = pedido_pre
 
-    # 🆕 FILTRO INTELIGENTE: Solo mostramos los pedidos del proveedor/cliente correcto y del tipo correcto
+    # 🆕 AQUÍ LEEMOS EL PROVEEDOR QUE VIENE DESDE LA URL (CUANDO LA PÁGINA SE RECARGA)
+    proveedor_url_id = request.GET.get('proveedor_id')
+    if proveedor_url_id:
+        proveedor_defecto = Proveedor.objects.filter(id=proveedor_url_id).first()
+        tipo_defecto = 'GASTO'
+
+    # 🆕 FILTRO INTELIGENTE: Depende del tipo de factura y de la entidad seleccionada
+    tipo_seleccionado = request.POST.get('tipo') if request.method == 'POST' else tipo_defecto
+    
     pedidos_base = Pedido.objects.all()
     
-    if tipo_defecto == 'INGRESO':
+    if tipo_seleccionado == 'INGRESO':
+        # Si es venta, solo mostramos pedidos de venta
         pedidos_base = pedidos_base.filter(tipo='VENTA_MAT')
         if cliente_defecto:
             pedidos_base = pedidos_base.filter(cliente=cliente_defecto)
     else:
+        # Si es gasto, solo mostramos pedidos de compra o maquila
         pedidos_base = pedidos_base.filter(tipo__in=['COMPRA_MAT', 'MAQUILA'])
         if proveedor_defecto:
             pedidos_base = pedidos_base.filter(proveedor=proveedor_defecto)
 
-    # Mostramos solo los libres de factura
+    # Solo mostramos los que NO tienen factura (para evitar duplicados)
     pedidos_disponibles = pedidos_base.filter(
         facturas__isnull=True
     ).distinct().order_by('-fecha')
+
 
     context = {
         'clientes': Cliente.objects.all().order_by('nombre'),

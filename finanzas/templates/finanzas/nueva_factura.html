@@ -293,6 +293,20 @@ window.addEventListener('load', function() {
         selectProveedor.value = '{{ proveedor_defecto.id }}';
     }
     {% endif %}
+
+    // 🆕 RECARGA AUTOMÁTICA AL CAMBIAR DE PROVEEDOR
+    if (selectProveedor) {
+        selectProveedor.addEventListener('change', function() {
+            // Si el tipo es GASTO y hay un proveedor seleccionado, recargamos la página
+            // para que el servidor filtre los pedidos de ese proveedor.
+            if (selectTipo && selectTipo.value === 'GASTO' && this.value) {
+                const url = new URL(window.location.href);
+                url.searchParams.set('tipo', 'GASTO');
+                url.searchParams.set('proveedor_id', this.value);
+                window.location.href = url.toString(); // Recarga la página
+            }
+        });
+    }
 });
 </script>
 {% endblock %}
