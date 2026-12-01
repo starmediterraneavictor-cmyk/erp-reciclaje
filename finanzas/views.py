@@ -211,7 +211,6 @@ def nueva_factura(request):
     ).distinct().order_by('-fecha')
 
     context = {
-        'factura': factura,
         'clientes': Cliente.objects.all().order_by('nombre'),
         'proveedores': Proveedor.objects.all().order_by('nombre'),
         'proveedores_json': list(Proveedor.objects.values('id', 'nombre', 'tipo')),
