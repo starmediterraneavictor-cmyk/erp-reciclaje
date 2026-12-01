@@ -23,6 +23,7 @@
                 <tr>
                     <th>Código</th>
                     <th>Nombre</th>
+                    <th>Código LER</th>
                     <th>Tipo</th>
                     <th>Subgrupo</th>
                     <th>Unidad</th>
@@ -41,6 +42,7 @@
                         </a>
                     </td>
                     <td>{{ m.nombre }}</td>
+                    <td><span class="badge bg-secondary">{{ m.codigo_ler|default:"—" }}</span></td>
                     <td>{{ m.tipo.nombre }}</td>
                     <td>{{ m.subgrupo.nombre|default:"-" }}</td>
                     <td><span class="badge bg-info">{{ m.get_unidad_display }}</span></td>

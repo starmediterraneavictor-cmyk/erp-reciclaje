@@ -196,20 +196,18 @@ def nueva_factura(request):
     # 🆕 FILTRO INTELIGENTE POR TIPO DE FACTURA Y PROVEEDOR/CLIENTE
     pedidos_base = Pedido.objects.all()
     
-    if factura.tipo == 'INGRESO':
-        # Si es venta, solo mostramos pedidos de venta
+    # Usamos tipo_defecto en lugar de factura.tipo
+    if tipo_defecto == 'INGRESO':
         pedidos_base = pedidos_base.filter(tipo='VENTA_MAT')
-        if factura.cliente:
-            pedidos_base = pedidos_base.filter(Q(cliente=factura.cliente) | Q(id__in=factura.pedidos.all()))
+        if cliente_defecto:
+            pedidos_base = pedidos_base.filter(Q(cliente=cliente_defecto) | Q(id__in=[])) # Si no hay factura, no hay pedidos asociados aún
     else:
-        # Si es gasto, solo mostramos pedidos de compra o maquila
         pedidos_base = pedidos_base.filter(tipo__in=['COMPRA_MAT', 'MAQUILA'])
-        if factura.proveedor:
-            pedidos_base = pedidos_base.filter(Q(proveedor=factura.proveedor) | Q(id__in=factura.pedidos.all()))
+        if proveedor_defecto:
+            pedidos_base = pedidos_base.filter(Q(proveedor=proveedor_defecto) | Q(id__in=[]))
 
-    # 🆕 IMPORTANTE: Solo mostramos los que NO tienen factura, o los que YA están en esta factura
     pedidos_disponibles = pedidos_base.filter(
-        Q(facturas__isnull=True) | Q(id__in=factura.pedidos.all())
+        Q(facturas__isnull=True)
     ).distinct().order_by('-fecha')
 
     context = {
