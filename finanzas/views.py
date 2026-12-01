@@ -193,21 +193,21 @@ def nueva_factura(request):
         
         pedido_defecto = pedido_pre
 
-    # 🆕 FILTRO INTELIGENTE POR TIPO DE FACTURA Y PROVEEDOR/CLIENTE
+    # 🆕 FILTRO INTELIGENTE: Solo mostramos los pedidos del proveedor/cliente correcto y del tipo correcto
     pedidos_base = Pedido.objects.all()
     
-    # Usamos tipo_defecto en lugar de factura.tipo
     if tipo_defecto == 'INGRESO':
         pedidos_base = pedidos_base.filter(tipo='VENTA_MAT')
         if cliente_defecto:
-            pedidos_base = pedidos_base.filter(Q(cliente=cliente_defecto) | Q(id__in=[])) # Si no hay factura, no hay pedidos asociados aún
+            pedidos_base = pedidos_base.filter(cliente=cliente_defecto)
     else:
         pedidos_base = pedidos_base.filter(tipo__in=['COMPRA_MAT', 'MAQUILA'])
         if proveedor_defecto:
-            pedidos_base = pedidos_base.filter(Q(proveedor=proveedor_defecto) | Q(id__in=[]))
+            pedidos_base = pedidos_base.filter(proveedor=proveedor_defecto)
 
+    # Mostramos solo los libres de factura
     pedidos_disponibles = pedidos_base.filter(
-        Q(facturas__isnull=True)
+        facturas__isnull=True
     ).distinct().order_by('-fecha')
 
     context = {
@@ -218,8 +218,16 @@ def nueva_factura(request):
         'tipos': Factura.TIPO_FACTURA,
         'categorias': Factura.CATEGORIAS,
         'estados': Factura.ESTADO_PAGO,
+        'fecha_actual': datetime.now().strftime('%Y-%m-%d'),
+        
+        'tipo_defecto': tipo_defecto,
+        'cliente_defecto': cliente_defecto,
+        'proveedor_defecto': proveedor_defecto,
+        'pedido_defecto': pedido_defecto,
+        'categoria_defecto': categoria_defecto,
+        'bloqueado': bloqueado,
     }
-    return render(request, 'finanzas/editar_factura.html', context)   
+    return render(request, 'finanzas/nueva_factura.html', context)
 
 
 
