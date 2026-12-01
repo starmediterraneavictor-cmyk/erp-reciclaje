@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% load formato_es %}
+
+{% block title %}Confirmar Ajuste Global{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6">
+        <div class="card card-custom">
+            <div class="card-body p-4 text-center">
+                <h3>⚖️ Confirmar Ajuste Global</h3>
+                <hr>
+                <p>Estás a punto de generar una <strong>{% if impacto_total < 0 %}Cuenta por Cobrar{% else %}Cuenta por Pagar{% endif %}</strong> consolidada al proveedor <strong>{{ pedido.proveedor.nombre }}</strong>.</p>
+                
+                <table class="table table-sm mt-3">
+                    <tr>
+                        <td class="text-start">Peso Previsto Total:</td>
+                        <td class="text-end">{{ total_previsto|formato_es }} tn</td>
+                    </tr>
+                    <tr>
+                        <td class="text-start">Peso Real Total:</td>
+                        <td class="text-end">{{ total_real|formato_es }} tn</td>
+                    </tr>
+                    <tr class="table-warning">
+                        <td class="text-start"><strong>Diferencia:</strong></td>
+                        <td class="text-end"><strong>{{ diferencia_tn|formato_es }} tn</strong></td>
+                    </tr>
+                </table>
+
+                <h2 class="mt-4 {% if impacto_total < 0 %}text-success{% else %}text-danger{% endif %}">
+                    {% if impacto_total < 0 %}Nos debe: {{ impacto_total|formato_es }}{% else %}Le debemos: {{ impacto_total|formato_es }}{% endif %} €
+                </h2>
+                
+                <form method="POST" class="mt-4">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary w-100">Confirmar y Crear Cuenta</button>
+                    <a href="{% url 'detalle_pedido' pedido.id %}" class="btn btn-secondary w-100 mt-2">Cancelar</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

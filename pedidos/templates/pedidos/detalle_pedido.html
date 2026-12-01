@@ -333,10 +333,20 @@
     </div>
     <div class="card-body">
         
-        <button class="btn btn-warning mb-3" data-bs-toggle="collapse" data-bs-target="#formPesada">
-            <i class="bi bi-truck"></i> Añadir Pesada (Nuevo Camión)
-        </button>
+        <!-- 🆕 AQUÍ ESTÁ EL BOTÓN NUEVO -->
+        <div class="d-flex gap-2 mb-3">
+            <button class="btn btn-warning" data-bs-toggle="collapse" data-bs-target="#formPesada">
+                <i class="bi bi-truck"></i> Añadir Pesada (Nuevo Camión)
+            </button>
+            
+            {% if pedido.pesadas.exists and not pedido.peso_real_tn %}
+            <a href="{% url 'generar_ajuste_global_pesadas' pedido.id %}" class="btn btn-outline-danger">
+                <i class="bi bi-calculator"></i> Generar Ajuste Global (Consolidado)
+            </a>
+            {% endif %}
+        </div>
         
+        <!-- Formulario oculto para añadir pesada (no lo toques) -->
         <div class="collapse mb-3" id="formPesada">
             <div class="card card-body bg-light">
                 <form method="POST" action="{% url 'nueva_pesada' pedido.id %}">
@@ -366,6 +376,7 @@
             </div>
         </div>
 
+        <!-- La tabla de pesadas (no la toques) -->
         <table class="table table-sm table-hover">
             <thead>
                 <tr>
@@ -396,12 +407,11 @@
                         {% endif %}
                     </td>
                     <td>
-                        {% if not pesada.ajuste_generado and pesada.impacto_economico != 0 %}
-                        <a href="{% url 'generar_ajuste_pesada' pesada.id %}" class="btn btn-sm btn-outline-primary">
-                            Generar Ajuste
-                        </a>
-                        {% elif pesada.ajuste_generado %}
+                        {# 🆕 Aquí hemos quitado el botón de ajuste individual #}
+                        {% if pesada.ajuste_generado %}
                         <span class="badge bg-success">✅ Ajustado</span>
+                        {% else %}
+                        <span class="text-muted">—</span>
                         {% endif %}
                     </td>
                 </tr>

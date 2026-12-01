@@ -33,8 +33,9 @@ urlpatterns = [
     # Rutas para las pesadas de camión
     path('<int:pedido_id>/pesada/nueva/', views.nueva_pesada, name='nueva_pesada'),
     path('pesada/<int:pesada_id>/ajuste/', views.generar_ajuste_pesada, name='generar_ajuste_pesada'),
-
+    path('<int:pedido_id>/ajuste-global/', views.generar_ajuste_global_pesadas, name='generar_ajuste_global_pesadas'),
     # Archivo cronologico
     path('archivo-cronologico/', views.archivo_cronologico, name='archivo_cronologico'),
+
 ]
 

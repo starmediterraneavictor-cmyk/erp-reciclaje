@@ -1172,6 +1172,85 @@ def generar_ajuste_pesada(request, pesada_id):
     return redirect('detalle_pedido', pedido_id=pedido.id)
 
 @login_required
+def generar_ajuste_global_pesadas(request, pedido_id):
+    pedido = get_object_or_404(Pedido, id=pedido_id)
+    
+    # Calculamos los totales de las pesadas
+    pesadas = pedido.pesadas.all()
+    if not pesadas.exists():
+        messages.error(request, '❌ No hay pesadas registradas para este pedido.')
+        return redirect('detalle_pedido', pedido_id=pedido.id)
+
+    total_previsto = sum(p.peso_previsto_tn for p in pesadas)
+    total_real = sum(p.peso_real_tn for p in pesadas)
+    diferencia_tn = total_real - total_previsto
+    impacto_total = sum(p.impacto_economico for p in pesadas)
+
+    if diferencia_tn == 0:
+        messages.info(request, 'ℹ️ No hay diferencia de peso que ajustar.')
+        return redirect('detalle_pedido', pedido_id=pedido.id)
+
+    if request.method == 'POST':
+        try:
+            with transaction.atomic():
+                hoy = timezone.now().date()
+                importe_absoluto = abs(impacto_total)
+                
+                # Generamos la única cuenta por pagar/cobrar
+                if impacto_total < 0:
+                    CuentaPorCobrar.objects.create(
+                        concepto=f"Ajuste Global Peso - Pedido {pedido.numero_pedido}",
+                        proveedor=pedido.proveedor,
+                        importe_total=importe_absoluto,
+                        fecha_emision=hoy,
+                        fecha_vencimiento=hoy + timedelta(days=30),
+                        notas=f"Diferencia total de {diferencia_tn} tn a favor. (Previsto: {total_previsto} tn, Real: {total_real} tn)",
+                    )
+                    messages.success(request, f'✅ Creada Cuenta por Cobrar consolidada por {importe_absoluto} € al proveedor.')
+                else:
+                    CuentaPorPagar.objects.create(
+                        concepto=f"Ajuste Global Peso - Pedido {pedido.numero_pedido}",
+                        categoria=pedido.proveedor.tipo if pedido.proveedor else 'OTROS',
+                        proveedor=pedido.proveedor,
+                        importe_total=importe_absoluto,
+                        fecha_emision=hoy,
+                        fecha_vencimiento=hoy + timedelta(days=30),
+                        notas=f"Diferencia total de {diferencia_tn} tn a pagar. (Previsto: {total_previsto} tn, Real: {total_real} tn)",
+                    )
+                    messages.success(request, f'✅ Creada Cuenta por Pagar consolidada por {importe_absoluto} €.')
+
+                # Actualizamos el pedido con el peso real
+                pedido.peso_real_tn = total_real
+                pedido.notas = f"{pedido.notas}\n[Ajuste Global {hoy.strftime('%d/%m/%Y')}] Peso previsto total: {total_previsto} tn. Peso real total: {total_real} tn.".strip()
+                pedido.save()
+
+                # Marcamos todas las pesadas como ajustadas
+                pesadas.update(ajuste_generado=True)
+
+                # Actualizamos inventario (sumamos la diferencia total)
+                if pedido.estado != 'PREVISION' and pedido.detalles.exists():
+                    detalle = pedido.detalles.first()
+                    inv, _ = Inventario.objects.get_or_create(material=detalle.material)
+                    inv.cantidad += diferencia_tn
+                    inv.save()
+
+        except Exception as e:
+            messages.error(request, f'❌ Error al generar ajuste global: {str(e)}')
+            
+        return redirect('detalle_pedido', pedido_id=pedido.id)
+
+    context = {
+        'pedido': pedido,
+        'total_previsto': total_previsto,
+        'total_real': total_real,
+        'diferencia_tn': diferencia_tn,
+        'impacto_total': impacto_total,
+    }
+    return render(request, 'pedidos/confirmar_ajuste_global.html', context)
+
+
+
+@login_required
 def archivo_cronologico(request):
     """Archivo Cronológico de Residuos para inspecciones (Guardia Civil)"""
     from datetime import date
