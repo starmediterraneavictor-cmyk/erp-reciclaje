@@ -24,6 +24,7 @@ class Proveedor(models.Model):
     pais = models.CharField(max_length=100, default='España')
     email = models.EmailField(blank=True)
     telefono = models.CharField(max_length=50, blank=True)
+    web = models.URLField(blank=True)
     direccion = models.CharField(max_length=300, blank=True)
     codigo_nima = models.CharField(max_length=50, blank=True,verbose_name="Código NIMA")
     numero_gestor = models.CharField(max_length=50, blank=True,verbose_name="Nº Gestor de Residuos")
