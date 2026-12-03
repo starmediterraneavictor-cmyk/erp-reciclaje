@@ -6,6 +6,23 @@
 {% block content %}
 <h2 class="mb-4">📊 Dashboard</h2>
 
+{% if alerta_recurrentes %}
+<div class="alert alert-warning alert-dismissible fade show shadow-sm" role="alert">
+    <h5 class="alert-heading"><i class="bi bi-bell-fill"></i> ¡Recordatorio de Facturas Recurrentes!</h5>
+    <p class="mb-2">Estamos en <strong>{{ mes_recurrente }}</strong> y aún no has registrado las facturas de <strong>Renta Parking</strong> o <strong>Alquiler</strong>.</p>
+    <hr>
+    <div class="d-flex gap-2">
+        <a href="{% url 'nueva_factura' %}" class="btn btn-warning btn-sm">
+            <i class="bi bi-plus-circle"></i> Crear Factura de Gasto
+        </a>
+        <a href="{% url 'lista_facturas' %}?categoria=RENTA_PARKING" class="btn btn-outline-dark btn-sm">
+            <i class="bi bi-search"></i> Ver Renta Parking
+        </a>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+{% endif %}
+
 <!-- KPIs -->
 <div class="row mb-4">
     <div class="col-md-3">

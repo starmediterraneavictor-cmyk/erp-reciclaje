@@ -8,6 +8,8 @@ from finanzas.models import Factura
 from clientes.models import Cliente
 from inventario.models import Material, Inventario
 from django.contrib.auth.decorators import login_required
+from django.db.models import Q
+from django.utils import timezone
 
 
 @login_required
@@ -92,7 +94,25 @@ def dashboard(request):
             'pais': p['pais'],
             'pedidos': pedidos_pais,
         })
+
+    # 🆕 ALERTA DE FACTURAS RECURRENTES
+    fecha_hoy = timezone.now().date()
+    mes_actual = fecha_hoy.month
+    year_actual = fecha_hoy.year
     
+    # Buscamos si ya hay facturas de Renta Parking o Alquiler este mes
+    facturas_recurrentes_mes = Factura.objects.filter(
+        Q(categoria='RENTA_PARKING') | Q(categoria='ALQUILER'),
+        fecha__month=mes_actual,
+        fecha__year=year_actual
+    ).exclude(estado_pago='ANULADO')
+    
+    # Si estamos a final de mes (día 25 en adelante) o principios del siguiente y no hay facturas, alertamos
+    dias_restantes = 30 - fecha_hoy.day # Aproximado
+    alerta_recurrentes = False
+    if (fecha_hoy.day >= 25 or fecha_hoy.day <= 5) and not facturas_recurrentes_mes.exists():
+        alerta_recurrentes = True
+
     # ============================================
     # CONTEXTO
     # ============================================
@@ -110,8 +130,12 @@ def dashboard(request):
         'stock_total_prevision': float(stock_total_prevision),
         'materiales': materiales_con_stock,
         'demanda': demanda,
+        # 🆕 Añadidas aquí dentro
+        'alerta_recurrentes': alerta_recurrentes,
+        'mes_recurrente': fecha_hoy.strftime('%B %Y'),
     }
     return render(request, 'core/dashboard.html', context)
+
 
 @login_required
 def manual_usuario(request):
