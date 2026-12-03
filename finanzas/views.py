@@ -139,6 +139,11 @@ def nueva_factura(request):
     if pedido_id:
         pedido_pre = get_object_or_404(Pedido, id=pedido_id)
 
+    # 🆕 Leemos los parámetros de la URL que envía el JavaScript al recargar
+    proveedor_url_id = request.GET.get('proveedor_id')
+    categoria_url = request.GET.get('categoria')
+    tipo_url = request.GET.get('tipo')
+
     if request.method == 'POST':
         try:
             tipo_factura = request.POST.get('tipo')
@@ -193,8 +198,17 @@ def nueva_factura(request):
         
         pedido_defecto = pedido_pre
 
+    # 🆕 Sobrescribimos con lo que venga de la URL (si el JS ha recargado)
+    if proveedor_url_id:
+        proveedor_defecto = Proveedor.objects.filter(id=proveedor_url_id).first()
+        tipo_defecto = 'GASTO'
+    if categoria_url:
+        categoria_defecto = categoria_url
+    if tipo_url:
+        tipo_defecto = tipo_url
+
     # 🆕 FILTRO INTELIGENTE POR CATEGORÍA, TIPO Y ENTIDAD
-    categoria_sel = request.POST.get('categoria', categoria_defecto) if request.method == 'POST' else categoria_defecto
+    categoria_sel = categoria_defecto
     pedidos_base = Pedido.objects.all()
     
     # Caso 1: Es una factura de INGRESO (Venta)
@@ -221,7 +235,6 @@ def nueva_factura(request):
         facturas__isnull=True
     ).distinct().order_by('-fecha')
 
-
     context = {
         'clientes': Cliente.objects.all().order_by('nombre'),
         'proveedores': Proveedor.objects.all().order_by('nombre'),
@@ -240,7 +253,6 @@ def nueva_factura(request):
         'bloqueado': bloqueado,
     }
     return render(request, 'finanzas/nueva_factura.html', context)
-
 
 
 
