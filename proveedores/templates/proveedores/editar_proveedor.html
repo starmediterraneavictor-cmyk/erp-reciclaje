@@ -31,7 +31,8 @@
             <div class="row">
                 <div class="col-md-4 mb-3">
                     <label class="form-label">Tipo <span class="text-danger">*</span></label>
-                    <select name="tipo" class="form-select" required>
+                    <!-- 🆕 AÑADIDO id="id_tipo" -->
+                    <select name="tipo" id="id_tipo" class="form-select" required>
                         {% for codigo, nombre in tipos %}
                         <option value="{{ codigo }}" {% if proveedor.tipo == codigo %}selected{% endif %}>{{ nombre }}</option>
                         {% endfor %}
@@ -51,15 +52,19 @@
                 </div>
             </div>
 
-            <!-- Fila 3: Email + Teléfono -->
+            <!-- Fila 3: Email + Teléfono + Web -->
             <div class="row">
-                <div class="col-md-6 mb-3">
+                <div class="col-md-4 mb-3">
                     <label class="form-label">Email</label>
                     <input type="email" name="email" class="form-control" value="{{ proveedor.email }}">
                 </div>
-                <div class="col-md-6 mb-3">
+                <div class="col-md-4 mb-3">
                     <label class="form-label">Teléfono</label>
                     <input type="text" name="telefono" class="form-control" value="{{ proveedor.telefono }}">
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Sitio Web</label>
+                    <input type="url" name="web" class="form-control" value="{{ proveedor.web|default:'' }}" placeholder="https://www.ejemplo.com">
                 </div>
             </div>
 
@@ -80,17 +85,20 @@
             </div>
 
             <!-- Fila 6: NIMA + Gestor -->
-            <div class="row">
+            <!-- 🆕 AÑADIDO id="bloque-nima-gestor" -->
+            <div class="row" id="bloque-nima-gestor">
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Código NIMA</label>
-                    <input type="text" name="codigo_nima" class="form-control" 
+                    <!-- 🆕 AÑADIDO id="id_codigo_nima" -->
+                    <input type="text" name="codigo_nima" id="id_codigo_nima" class="form-control" 
                            value="{{ proveedor.codigo_nima|default:'' }}" 
                            placeholder="Ej: 1234567890">
                     <small class="text-muted">Número de Identificación Medioambiental</small>
                 </div>
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Nº Gestor de Residuos</label>
-                    <input type="text" name="numero_gestor" class="form-control" 
+                    <!-- 🆕 AÑADIDO id="id_numero_gestor" -->
+                    <input type="text" name="numero_gestor" id="id_numero_gestor" class="form-control" 
                            value="{{ proveedor.numero_gestor|default:'' }}"
                            placeholder="Ej: G-12345">
                     <small class="text-muted">Número de gestor autorizado</small>
@@ -115,4 +123,31 @@
         </form>
     </div>
 </div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const selectTipo = document.getElementById('id_tipo');
+    const bloqueNimaGestor = document.getElementById('bloque-nima-gestor');
+    const inputNima = document.getElementById('id_codigo_nima');
+    const inputGestor = document.getElementById('id_numero_gestor');
+
+    if (!selectTipo || !bloqueNimaGestor) return;
+
+    function actualizarBloqueNima() {
+        const tipo = selectTipo.value;
+        
+        if (tipo === 'COMERCIO_MATERIALES') {
+            bloqueNimaGestor.classList.remove('d-none');
+            inputNima.disabled = false;
+            inputGestor.disabled = false;
+        } else {
+            bloqueNimaGestor.classList.add('d-none');
+            inputNima.disabled = true;
+            inputGestor.disabled = true;
+        }
+    }
+
+    selectTipo.addEventListener('change', actualizarBloqueNima);
+    actualizarBloqueNima(); // Ejecutar al cargar la página
+});
+</script>
 {% endblock %}
