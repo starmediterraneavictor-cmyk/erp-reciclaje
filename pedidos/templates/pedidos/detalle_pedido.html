@@ -333,14 +333,14 @@
     </div>
     <div class="card-body">
         
-        <!-- 🆕 AQUÍ ESTÁ EL BOTÓN NUEVO -->
         <div class="d-flex gap-2 mb-3">
             <button class="btn btn-warning" data-bs-toggle="collapse" data-bs-target="#formPesada">
                 <i class="bi bi-truck"></i> Añadir Pesada (Nuevo Camión)
             </button>
             
-            {% if pedido.pesadas.exists and not pedido.peso_real_tn %}
-            <a href="{% url 'generar_ajuste_global_pesadas' pedido.id %}" class="btn btn-outline-danger">
+            {# 🆕 Mostramos el botón de Ajuste Global siempre que haya pesadas y no se haya generado el global #}
+            {% if pedido.pesadas.exists %}
+            <a href="{% url 'generar_ajuste_global_pesadas' pedido.id %}" class="btn btn-danger">
                 <i class="bi bi-calculator"></i> Generar Ajuste Global (Consolidado)
             </a>
             {% endif %}

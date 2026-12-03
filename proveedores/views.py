@@ -51,6 +51,7 @@ def nuevo_proveedor(request):
                 pais=request.POST.get('pais', 'España'),
                 email=request.POST.get('email', ''),
                 telefono=request.POST.get('telefono', ''),
+                web=request.POST.get('web', ''),
                 direccion=request.POST.get('direccion', ''),
                 codigo_nima=request.POST.get('codigo_nima', ''),
                 numero_gestor=request.POST.get('numero_gestor', ''),
@@ -81,6 +82,7 @@ def editar_proveedor(request, proveedor_id):
         proveedor.pais = request.POST.get('pais', 'España')
         proveedor.email = request.POST.get('email', '')
         proveedor.telefono = request.POST.get('telefono', '')
+        proveedor.web = request.POST.get('web', '')
         proveedor.direccion = request.POST.get('direccion', '')
         proveedor.codigo_nima = request.POST.get('codigo_nima', '')
         proveedor.numero_gestor = request.POST.get('numero_gestor', '') 

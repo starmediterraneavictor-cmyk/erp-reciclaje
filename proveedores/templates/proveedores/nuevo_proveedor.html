@@ -51,15 +51,19 @@
                 </div>
             </div>
 
-            <!-- Fila 3: Email + Teléfono -->
+            <!-- Fila 3: Email + Teléfono + Web -->
             <div class="row">
-                <div class="col-md-6 mb-3">
+                <div class="col-md-4 mb-3">
                     <label class="form-label">Email</label>
                     <input type="email" name="email" class="form-control" placeholder="contacto@proveedor.com">
                 </div>
-                <div class="col-md-6 mb-3">
+                <div class="col-md-4 mb-3">
                     <label class="form-label">Teléfono</label>
                     <input type="text" name="telefono" class="form-control" placeholder="+34 900 000 000">
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Sitio Web</label>
+                    <input type="url" name="web" class="form-control" placeholder="https://www.ejemplo.com">
                 </div>
             </div>
 
@@ -79,7 +83,7 @@
                 </div>
             </div>
 
-            <!-- Fila 6: NIMA + Gestor (solo para Material) -->
+            <!-- Fila 6: NIMA + Gestor (solo para Comercio de Materiales) -->
             <div class="row" id="bloque-nima-gestor">
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Código NIMA</label>
@@ -125,8 +129,8 @@ document.addEventListener('DOMContentLoaded', function() {
     function actualizarBloqueNima() {
         const tipo = selectTipo.value;
         
-        // Mostrar NIMA/Gestor solo si es MATERIAL
-        if (tipo === 'MATERIAL') {
+        // 🆕 Mostrar NIMA/Gestor solo si es COMERCIO_MATERIALES
+        if (tipo === 'COMERCIO_MATERIALES') {
             bloqueNimaGestor.classList.remove('d-none');
             inputNima.disabled = false;
             inputGestor.disabled = false;
@@ -140,7 +144,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     selectTipo.addEventListener('change', actualizarBloqueNima);
-    actualizarBloqueNima();
+    actualizarBloqueNima(); // Ejecutar al cargar
 });
 </script>
 
