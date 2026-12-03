@@ -193,25 +193,26 @@ def nueva_factura(request):
         
         pedido_defecto = pedido_pre
 
-    # 🆕 AQUÍ LEEMOS EL PROVEEDOR QUE VIENE DESDE LA URL (CUANDO LA PÁGINA SE RECARGA)
-    proveedor_url_id = request.GET.get('proveedor_id')
-    if proveedor_url_id:
-        proveedor_defecto = Proveedor.objects.filter(id=proveedor_url_id).first()
-        tipo_defecto = 'GASTO'
-
-    # 🆕 FILTRO INTELIGENTE: Depende del tipo de factura y de la entidad seleccionada
-    tipo_seleccionado = request.POST.get('tipo') if request.method == 'POST' else tipo_defecto
-    
+    # 🆕 FILTRO INTELIGENTE POR CATEGORÍA, TIPO Y ENTIDAD
+    categoria_sel = request.POST.get('categoria', categoria_defecto) if request.method == 'POST' else categoria_defecto
     pedidos_base = Pedido.objects.all()
     
-    if tipo_seleccionado == 'INGRESO':
-        # Si es venta, solo mostramos pedidos de venta
+    # Caso 1: Es una factura de INGRESO (Venta)
+    if tipo_defecto == 'INGRESO':
         pedidos_base = pedidos_base.filter(tipo='VENTA_MAT')
         if cliente_defecto:
             pedidos_base = pedidos_base.filter(cliente=cliente_defecto)
+    
+    # Caso 2: Es una factura de GASTO (Compra)
     else:
-        # Si es gasto, solo mostramos pedidos de compra o maquila
-        pedidos_base = pedidos_base.filter(tipo__in=['COMPRA_MAT', 'MAQUILA'])
+        if categoria_sel == 'TRANSPORTE':
+            # Si es transporte, permitimos asociarlo a pedidos de Venta o Compra
+            pedidos_base = pedidos_base.filter(tipo__in=['VENTA_MAT', 'COMPRA_MAT'])
+        else:
+            # Para cualquier otra categoría de gasto (Suministros, Comercio, etc.)
+            # SOLO permitimos pedidos de COMPRA o MAQUILA
+            pedidos_base = pedidos_base.filter(tipo__in=['COMPRA_MAT', 'MAQUILA'])
+        
         if proveedor_defecto:
             pedidos_base = pedidos_base.filter(proveedor=proveedor_defecto)
 
