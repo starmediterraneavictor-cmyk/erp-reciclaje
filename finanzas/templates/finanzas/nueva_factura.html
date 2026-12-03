@@ -307,6 +307,19 @@ window.addEventListener('load', function() {
             }
         });
     }
+    
+    // 🆕 RECARGA AUTOMÁTICA AL CAMBIAR DE CATEGORÍA
+    if (selectCategoria) {
+        selectCategoria.addEventListener('change', function() {
+            const url = new URL(window.location.href);
+            url.searchParams.set('categoria', this.value);
+            // Si el tipo es GASTO, nos aseguramos de que se mantenga
+            if (selectTipo && selectTipo.value === 'GASTO') {
+                url.searchParams.set('tipo', 'GASTO');
+            }
+            window.location.href = url.toString();
+        });
+    }
 });
 </script>
 {% endblock %}
