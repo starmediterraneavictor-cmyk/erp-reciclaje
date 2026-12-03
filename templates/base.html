@@ -93,9 +93,13 @@
                             <li><a class="dropdown-item" href="{% url 'lista_comisiones' %}">💼 {% trans "Comisiones" %}</a></li>
                         </ul>
                     </li>
+                    
+                    {# 🆕 OCULTAMOS ANÁLISIS A LOS NO-ADMINISTRADORES #}
+                    {% if user.is_superuser or user.groups.all.0.name == 'Administrador' %}
                     <li class="nav-item">
                         <a class="nav-link {% if '/analisis/' in request.path %}active{% endif %}" href="/analisis/">📈 {% trans "Análisis" %}</a>
                     </li>
+                    {% endif %}
                 </ul>
                 
                 <!-- 🆕 MENÚ DERECHO: IDIOMA, MANUAL Y ADMIN -->
