@@ -220,23 +220,29 @@ def nueva_factura(request):
     # Caso 2: Es una factura de GASTO (Compra)
     else:
         if categoria_sel == 'TRANSPORTE':
-            # Si es transporte, permitimos asociarlo a pedidos de Venta o Compra
             pedidos_base = pedidos_base.filter(tipo__in=['VENTA_MAT', 'COMPRA_MAT'])
         else:
-            # Para cualquier otra categoría de gasto (Suministros, Comercio, etc.)
-            # SOLO permitimos pedidos de COMPRA o MAQUILA
             pedidos_base = pedidos_base.filter(tipo__in=['COMPRA_MAT', 'MAQUILA'])
         
         if proveedor_defecto:
             pedidos_base = pedidos_base.filter(proveedor=proveedor_defecto)
 
-    # Solo mostramos los que NO tienen factura (para evitar duplicados)
-    pedidos_disponibles = pedidos_base.filter(
-        facturas__isnull=True
-    ).distinct().order_by('-fecha')
+    # 🆕 SI ES UNA CATEGORÍA DE SERVICIO, NO MOSTRAMOS PEDIDOS
+    if categoria_sel in ['RENTA_PARKING', 'ALQUILER', 'SERVICIOS_PROFESIONALES', 'SUMINISTROS', 'IMPUESTOS', 'MANTENIMIENTO', 'ATENCION_COMERCIAL']:
+        pedidos_disponibles = Pedido.objects.none() # Lista vacía
+    else:
+        pedidos_disponibles = pedidos_base.filter(
+            facturas__isnull=True
+        ).distinct().order_by('-fecha')
+
+    # 🆕 FILTRO DE CLIENTES POR TIPO SEGÚN CATEGORÍA
+    if categoria_sel in ['RENTA_PARKING', 'ALQUILER', 'SERVICIOS_PROFESIONALES', 'SUMINISTROS', 'IMPUESTOS', 'MANTENIMIENTO', 'ATENCION_COMERCIAL']:
+        clientes_disponibles = Cliente.objects.filter(tipo='SERVICIOS').order_by('nombre')
+    else:
+        clientes_disponibles = Cliente.objects.filter(tipo='RECICLAJE').order_by('nombre')
 
     context = {
-        'clientes': Cliente.objects.all().order_by('nombre'),
+        'clientes': clientes_disponibles,
         'proveedores': Proveedor.objects.all().order_by('nombre'),
         'proveedores_json': list(Proveedor.objects.values('id', 'nombre', 'tipo')),
         'pedidos': pedidos_disponibles,
@@ -253,7 +259,6 @@ def nueva_factura(request):
         'bloqueado': bloqueado,
     }
     return render(request, 'finanzas/nueva_factura.html', context)
-
 
 
 @login_required
@@ -308,20 +313,29 @@ def editar_factura(request, factura_id):
             messages.error(request, f'❌ Error: {str(e)}')
 
 
-    # 🆕 FILTRO INTELIGENTE: Solo mostramos pedidos libres o los ya asociados a ESTA factura
-    if factura.tipo == 'GASTO' and factura.proveedor:
-        pedidos_disponibles = Pedido.objects.filter(
-            Q(proveedor=factura.proveedor) & (Q(facturas__isnull=True) | Q(id__in=factura.pedidos.all()))
-        ).distinct().order_by('-fecha')
+    # 🆕 FILTRO INTELIGENTE: Si es servicio, no mostramos pedidos
+    if factura.categoria in ['RENTA_PARKING', 'ALQUILER', 'SERVICIOS_PROFESIONALES', 'SUMINISTROS', 'IMPUESTOS', 'MANTENIMIENTO', 'ATENCION_COMERCIAL']:
+        pedidos_disponibles = Pedido.objects.none()
     else:
-        # Si no es gasto o no tiene proveedor, mostramos los libres y los ya asociados
-        pedidos_disponibles = Pedido.objects.filter(
-            Q(facturas__isnull=True) | Q(id__in=factura.pedidos.all())
-        ).distinct().order_by('-fecha')[:200]
+        # Tu lógica actual de pedidos
+        if factura.tipo == 'GASTO' and factura.proveedor:
+            pedidos_disponibles = Pedido.objects.filter(
+                Q(proveedor=factura.proveedor) & (Q(facturas__isnull=True) | Q(id__in=factura.pedidos.all()))
+            ).distinct().order_by('-fecha')
+        else:
+            pedidos_disponibles = Pedido.objects.filter(
+                Q(facturas__isnull=True) | Q(id__in=factura.pedidos.all())
+            ).distinct().order_by('-fecha')[:200]
+
+    # 🆕 FILTRO DE CLIENTES POR TIPO SEGÚN CATEGORÍA
+    if factura.categoria in ['RENTA_PARKING', 'ALQUILER', 'SERVICIOS_PROFESIONALES', 'SUMINISTROS', 'IMPUESTOS', 'MANTENIMIENTO', 'ATENCION_COMERCIAL']:
+        clientes_disponibles = Cliente.objects.filter(tipo='SERVICIOS').order_by('nombre')
+    else:
+        clientes_disponibles = Cliente.objects.filter(tipo='RECICLAJE').order_by('nombre')
 
     context = {
         'factura': factura,
-        'clientes': Cliente.objects.all().order_by('nombre'),
+        'clientes': clientes_disponibles,
         'proveedores': Proveedor.objects.all().order_by('nombre'),
         'proveedores_json': list(Proveedor.objects.values('id', 'nombre', 'tipo')),
         'pedidos': pedidos_disponibles,
@@ -330,7 +344,6 @@ def editar_factura(request, factura_id):
         'estados': Factura.ESTADO_PAGO,
     }
     return render(request, 'finanzas/editar_factura.html', context)
-
 
 
 @login_required
