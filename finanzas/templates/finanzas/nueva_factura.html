@@ -325,7 +325,11 @@ window.addEventListener('load', function() {
             if (tipo === 'INGRESO' && clienteId && itemCliente !== clienteId) mostrar = false;
 
             // 3. Excepción Transporte (permitir ventas)
-            if (categoria === 'TRANSPORTE' && tipo === 'GASTO') mostrar = true;
+            if (categoria === 'TRANSPORTE' && tipo === 'GASTO') {
+                if (proveedorId && itemProveedor !== proveedorId) {
+                    mostrar = false;
+                }
+            }
 
             // Aplicar visibilidad
             if (mostrar) {
