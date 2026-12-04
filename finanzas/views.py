@@ -174,12 +174,6 @@ def nueva_factura(request):
         except Exception as e:
             messages.error(request, f'❌ Error: {str(e)}')
 
-    # 🆕 1. LEER PARÁMETROS DE LA URL
-    tipo_url = request.GET.get('tipo')
-    proveedor_url_id = request.GET.get('proveedor')
-    cliente_url_id = request.GET.get('cliente')
-    categoria_url = request.GET.get('categoria')
-    
     tipo_defecto = 'INGRESO'
     cliente_defecto = None
     proveedor_defecto = None
@@ -187,7 +181,6 @@ def nueva_factura(request):
     categoria_defecto = 'OTROS'
     bloqueado = False
 
-    # Si venimos de un pedido, bloqueamos y pre-seleccionamos
     if pedido_pre:
         bloqueado = True
         if pedido_pre.tipo == 'COMPRA_MAT' or pedido_pre.tipo == 'MAQUILA':
@@ -200,43 +193,13 @@ def nueva_factura(request):
         
         pedido_defecto = pedido_pre
 
-    # Si venimos de una recarga (URL), aplicamos lo seleccionado
-    if tipo_url:
-        tipo_defecto = tipo_url
-    if categoria_url:
-        categoria_defecto = categoria_url
-    
-    if proveedor_url_id:
-        proveedor_defecto = Proveedor.objects.filter(id=proveedor_url_id).first()
-        tipo_defecto = 'GASTO'  # Si hay proveedor, forzamos Gasto
-    if cliente_url_id:
-        cliente_defecto = Cliente.objects.filter(id=cliente_url_id).first()
-        tipo_defecto = 'INGRESO'  # Si hay cliente, forzamos Ingreso
+    # 🆕 CARGAMOS TODOS LOS PEDIDOS POSIBLES. EL JS LOS FILTRARÁ.
+    pedidos_disponibles = Pedido.objects.filter(
+        facturas__isnull=True
+    ).distinct().order_by('-fecha')
 
-    # 🆕 2. FILTRAR PEDIDOS SEGÚN TIPO Y ENTIDAD
-    pedidos_disponibles = Pedido.objects.none()
-
-    if tipo_defecto == 'INGRESO' and cliente_defecto:
-        pedidos_disponibles = Pedido.objects.filter(
-            tipo='VENTA_MAT', cliente=cliente_defecto, facturas__isnull=True
-        ).order_by('-fecha')
-    
-    elif tipo_defecto == 'GASTO' and proveedor_defecto:
-        if categoria_defecto == 'TRANSPORTE':
-            # Transporte permite asociar a ventas y compras
-            pedidos_disponibles = Pedido.objects.filter(
-                tipo__in=['VENTA_MAT', 'COMPRA_MAT'], facturas__isnull=True
-            ).order_by('-fecha')
-        else:
-            pedidos_disponibles = Pedido.objects.filter(
-                tipo__in=['COMPRA_MAT', 'MAQUILA'], proveedor=proveedor_defecto, facturas__isnull=True
-            ).order_by('-fecha')
-
-    # 🆕 3. FILTRAR CLIENTES DISPONIBLES (Si es ingreso)
-    if tipo_defecto == 'INGRESO':
-        clientes_disponibles = Cliente.objects.all().order_by('nombre')
-    else:
-        clientes_disponibles = Cliente.objects.filter(tipo='RECICLAJE').order_by('nombre')
+    # 🆕 CLIENTES: Si es gasto, no mostramos el desplegable, pero lo cargamos por si acaso
+    clientes_disponibles = Cliente.objects.all().order_by('nombre')
 
     context = {
         'clientes': clientes_disponibles,
