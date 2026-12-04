@@ -172,109 +172,24 @@ window.addEventListener('load', function() {
     const selectProveedor = document.getElementById('id_proveedor_edit'); 
     const selectCliente = document.querySelector('select[name="cliente"]');
     
-    const bloqueCliente = document.getElementById('bloque-cliente');
-    const bloqueProveedor = document.getElementById('bloque-proveedor');
-    const bloqueArchivo = document.getElementById('bloque-archivo-factura');
-    const listaPedidos = document.getElementById('lista-pedidos');
-
-    const listaProveedores = {{ proveedores_json|safe }};
-    
-    function cargarProveedores() {
-        if (!selectProveedor) return;
-        const valorActual = selectProveedor.value;
-        selectProveedor.innerHTML = '<option value="">-- Seleccionar proveedor --</option>';
-        
-        listaProveedores.forEach(p => {
-            const option = document.createElement('option');
-            option.value = p.id;
-            option.textContent = `${p.nombre} (${p.tipo})`;
-            option.setAttribute('data-tipo', p.tipo);
-            selectProveedor.appendChild(option);
-        });
-        
-        if (valorActual) selectProveedor.value = valorActual;
-    }
-
-    function actualizarBloques() {
-        if (!selectTipo) return;
-        
-        if (selectTipo.value === 'INGRESO') {
-            if(bloqueCliente) bloqueCliente.classList.remove('d-none');
-            if(bloqueProveedor) bloqueProveedor.classList.add('d-none');
-            if(bloqueArchivo) bloqueArchivo.classList.add('d-none');
-        } else {
-            if(bloqueCliente) bloqueCliente.classList.add('d-none');
-            if(bloqueProveedor) bloqueProveedor.classList.remove('d-none');
-            if(bloqueArchivo) bloqueArchivo.classList.remove('d-none');
-        }
-    }
-
-    // 🆕 FUNCIÓN DE FILTRADO DE PEDIDOS
-    function filtrarPedidos() {
-        if (!listaPedidos) return;
-
-        const tipo = selectTipo ? selectTipo.value : '';
-        const categoria = selectCategoria ? selectCategoria.value : '';
-        const proveedorId = selectProveedor ? selectProveedor.value : '';
-        const clienteId = selectCliente ? selectCliente.value : '';
-
-        const items = listaPedidos.querySelectorAll('.pedido-item');
-
-        items.forEach(item => {
-            const itemProveedor = item.getAttribute('data-proveedor');
-            const itemCliente = item.getAttribute('data-cliente');
-            const itemTipo = item.getAttribute('data-tipo');
-
-            let mostrar = true;
-
-            // 1. Filtrar por Tipo (Gasto vs Ingreso)
-            if (tipo === 'INGRESO' && itemTipo !== 'VENTA_MAT') mostrar = false;
-            if (tipo === 'GASTO' && itemTipo === 'VENTA_MAT') mostrar = false;
-
-            // 2. Filtrar por Proveedor (en Gastos)
-            if (tipo === 'GASTO' && proveedorId && itemProveedor !== proveedorId) mostrar = false;
-
-            // 3. Filtrar por Cliente (en Ingresos)
-            if (tipo === 'INGRESO' && clienteId && itemCliente !== clienteId) mostrar = false;
-
-            // 4. Excepción Transporte: Si es transporte, permitimos ver ventas (aunque estemos en Gasto)
-            if (tipo === 'GASTO' && categoria === 'TRANSPORTE' && itemTipo === 'VENTA_MAT') {
-                mostrar = true;
-            }
-
-            // Aplicar visibilidad
-            if (mostrar) {
-                item.classList.remove('d-none');
-            } else {
-                item.classList.add('d-none');
-                const checkbox = item.querySelector('input[type="checkbox"]');
-                if (checkbox) checkbox.checked = false; // Desmarcar si se oculta
-            }
-        });
-    }
-
-    // 🆕 VINCULAR EVENTOS
-    cargarProveedores();
-
-    if (selectTipo) selectTipo.addEventListener('change', function() {
-        actualizarBloques();
-        filtrarPedidos();
-    });
-
-    if (selectCategoria) selectCategoria.addEventListener('change', filtrarPedidos);
-    if (selectProveedor) selectProveedor.addEventListener('change', filtrarPedidos);
-    if (selectCliente) selectCliente.addEventListener('change', filtrarPedidos);
-
-    // 🆕 Seleccionar proveedor por defecto si venimos de un pedido
-    {% if proveedor_defecto %}
+    // 🔄 RECARGA AUTOMÁTICA AL CAMBIAR PROVEEDOR O CLIENTE
     if (selectProveedor) {
-        selectProveedor.value = '{{ proveedor_defecto.id }}';
+        selectProveedor.addEventListener('change', function() {
+            const url = new URL(window.location.href);
+            url.searchParams.set('tipo', 'GASTO');
+            url.searchParams.set('proveedor', this.value);
+            window.location.href = url.toString();
+        });
     }
-    {% endif %}
 
-    // Ejecutar al cargar
-    actualizarBloques();
-    filtrarPedidos();
+    if (selectCliente) {
+        selectCliente.addEventListener('change', function() {
+            const url = new URL(window.location.href);
+            url.searchParams.set('tipo', 'INGRESO');
+            url.searchParams.set('cliente', this.value);
+            window.location.href = url.toString();
+        });
+    }
 });
 </script>
 {% endblock %}

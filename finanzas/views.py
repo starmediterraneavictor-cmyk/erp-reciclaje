@@ -139,11 +139,6 @@ def nueva_factura(request):
     if pedido_id:
         pedido_pre = get_object_or_404(Pedido, id=pedido_id)
 
-    # 🆕 Leemos los parámetros de la URL que envía el JavaScript al recargar
-    proveedor_url_id = request.GET.get('proveedor_id')
-    categoria_url = request.GET.get('categoria')
-    tipo_url = request.GET.get('tipo')
-
     if request.method == 'POST':
         try:
             tipo_factura = request.POST.get('tipo')
@@ -198,46 +193,39 @@ def nueva_factura(request):
         
         pedido_defecto = pedido_pre
 
-    # 🆕 Sobrescribimos con lo que venga de la URL (si el JS ha recargado)
-    if proveedor_url_id:
-        proveedor_defecto = Proveedor.objects.filter(id=proveedor_url_id).first()
+    # Leemos si se ha seleccionado un proveedor o cliente por GET (cuando el usuario recarga)
+    proveedor_get = request.GET.get('proveedor')
+    cliente_get = request.GET.get('cliente')
+    
+    if proveedor_get:
+        proveedor_defecto = Proveedor.objects.filter(id=proveedor_get).first()
         tipo_defecto = 'GASTO'
-    if categoria_url:
-        categoria_defecto = categoria_url
-    if tipo_url:
-        tipo_defecto = tipo_url
+    if cliente_get:
+        cliente_defecto = Cliente.objects.filter(id=cliente_get).first()
+        tipo_defecto = 'INGRESO'
 
-    # 🆕 FILTRO INTELIGENTE POR CATEGORÍA, TIPO Y ENTIDAD
-    categoria_sel = categoria_defecto
-    pedidos_base = Pedido.objects.all()
+    # 🆕 FILTRO DE PEDIDOS (Lógica pura de servidor)
+    pedidos_disponibles = Pedido.objects.none()
+
+    if tipo_defecto == 'INGRESO' and cliente_defecto:
+        pedidos_disponibles = Pedido.objects.filter(
+            tipo='VENTA_MAT', cliente=cliente_defecto, facturas__isnull=True
+        ).order_by('-fecha')
     
-    # Caso 1: Es una factura de INGRESO (Venta)
-    if tipo_defecto == 'INGRESO':
-        pedidos_base = pedidos_base.filter(tipo='VENTA_MAT')
-        if cliente_defecto:
-            pedidos_base = pedidos_base.filter(cliente=cliente_defecto)
-    
-    # Caso 2: Es una factura de GASTO (Compra)
-    else:
-        if categoria_sel == 'TRANSPORTE':
-            pedidos_base = pedidos_base.filter(tipo__in=['VENTA_MAT', 'COMPRA_MAT'])
+    elif tipo_defecto == 'GASTO' and proveedor_defecto:
+        if categoria_defecto == 'TRANSPORTE':
+            # Para transporte, permitimos ventas y compras (porque el transporte se asocia a la venta)
+            pedidos_disponibles = Pedido.objects.filter(
+                tipo__in=['VENTA_MAT', 'COMPRA_MAT'], facturas__isnull=True
+            ).order_by('-fecha')
         else:
-            pedidos_base = pedidos_base.filter(tipo__in=['COMPRA_MAT', 'MAQUILA'])
-        
-        if proveedor_defecto:
-            pedidos_base = pedidos_base.filter(proveedor=proveedor_defecto)
+            pedidos_disponibles = Pedido.objects.filter(
+                tipo__in=['COMPRA_MAT', 'MAQUILA'], proveedor=proveedor_defecto, facturas__isnull=True
+            ).order_by('-fecha')
 
-    # 🆕 SI ES UNA CATEGORÍA DE SERVICIO, NO MOSTRAMOS PEDIDOS
-    if categoria_sel in ['RENTA_PARKING', 'ALQUILER', 'SERVICIOS_PROFESIONALES', 'SUMINISTROS', 'IMPUESTOS', 'MANTENIMIENTO', 'ATENCION_COMERCIAL']:
-        pedidos_disponibles = Pedido.objects.none() # Lista vacía
-    else:
-        pedidos_disponibles = pedidos_base.filter(
-            facturas__isnull=True
-        ).distinct().order_by('-fecha')
-
-    # 🆕 FILTRO DE CLIENTES POR TIPO SEGÚN CATEGORÍA
-    if categoria_sel in ['RENTA_PARKING', 'ALQUILER', 'SERVICIOS_PROFESIONALES', 'SUMINISTROS', 'IMPUESTOS', 'MANTENIMIENTO', 'ATENCION_COMERCIAL']:
-        clientes_disponibles = Cliente.objects.filter(tipo='SERVICIOS').order_by('nombre')
+    # 🆕 FILTRO DE CLIENTES (Solo si es ingreso)
+    if tipo_defecto == 'INGRESO':
+        clientes_disponibles = Cliente.objects.all().order_by('nombre')
     else:
         clientes_disponibles = Cliente.objects.filter(tipo='RECICLAJE').order_by('nombre')
 
