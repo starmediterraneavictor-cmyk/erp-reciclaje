@@ -76,9 +76,11 @@
                 </div>
                 <div class="col-md-6 mb-3 {% if tipo_defecto != 'GASTO' %}d-none{% endif %}" id="bloque-proveedor">
                     <label class="form-label">Proveedor <span class="text-danger">*</span></label>
-                    <select name="proveedor" class="form-select" id="id_proveedor_edit" {% if bloqueado %}disabled{% endif %}>
+                    <select name="proveedor" class="form-select" id="id_proveedor_edit">
                         <option value="">-- Seleccionar proveedor --</option>
-                        <!-- Se llena vía JS -->
+                        {% for p in proveedores %}
+                        <option value="{{ p.id }}" data-tipo="{{ p.tipo }}">{{ p.nombre }}</option>
+                        {% endfor %}
                     </select>
                     {% if bloqueado and proveedor_defecto %}
                     <input type="hidden" name="proveedor" value="{{ proveedor_defecto.id }}">
@@ -178,7 +180,6 @@ window.addEventListener('load', function() {
 
     const listaProveedores = {{ proveedores_json|safe }};
     
-    // 1. CARGAR PROVEEDORES
     function cargarProveedores() {
         if (!selectProveedor) return;
         const valorActual = selectProveedor.value;
@@ -188,14 +189,13 @@ window.addEventListener('load', function() {
             const option = document.createElement('option');
             option.value = p.id;
             option.textContent = `${p.nombre} (${p.tipo})`;
-            option.setAttribute('data-tipo', p.tipo);
+            option.setAttribute('data-tipo', p.tipo); // Guardamos el tipo para filtrar
             selectProveedor.appendChild(option);
         });
         
         if (valorActual) selectProveedor.value = valorActual;
     }
 
-    // 2. MOSTRAR/OCULTAR CLIENTE O PROVEEDOR
     function actualizarBloques() {
         if (!selectTipo) return;
         
@@ -210,7 +210,33 @@ window.addEventListener('load', function() {
         }
     }
 
-    // 3. FILTRAR PEDIDOS VISUALMENTE
+    // 🆕 FILTRAR PROVEEDORES POR CATEGORÍA
+    function filtrarProveedoresPorCategoria() {
+        if (!selectCategoria || !selectProveedor) return;
+        
+        const categoria = selectCategoria.value;
+        const opciones = selectProveedor.querySelectorAll('option');
+        
+        opciones.forEach(opt => {
+            if (!opt.value) return; // Saltar la opción por defecto
+            const tipoProveedor = opt.getAttribute('data-tipo');
+            
+            if (tipoProveedor === categoria || categoria === 'OTROS' || !categoria) {
+                opt.style.display = '';
+                opt.disabled = false;
+            } else {
+                opt.style.display = 'none';
+                opt.disabled = true;
+            }
+        });
+        
+        // Si el proveedor seleccionado ya no es válido, lo desmarcamos
+        if (selectProveedor.options[selectProveedor.selectedIndex]?.style.display === 'none') {
+            selectProveedor.value = '';
+        }
+    }
+
+    // 🆕 FILTRAR PEDIDOS VISUALMENTE
     function filtrarPedidosVisibles() {
         const listaPedidos = document.getElementById('lista-pedidos');
         if (!listaPedidos) return;
@@ -229,15 +255,12 @@ window.addEventListener('load', function() {
 
             let mostrar = true;
 
-            // Filtro por tipo (Gasto vs Ingreso)
             if (tipo === 'INGRESO' && itemTipo !== 'VENTA_MAT') mostrar = false;
             if (tipo === 'GASTO' && itemTipo === 'VENTA_MAT') mostrar = false;
 
-            // Filtro por Proveedor/Cliente
             if (tipo === 'GASTO' && proveedorId && itemProveedor !== proveedorId) mostrar = false;
             if (tipo === 'INGRESO' && clienteId && itemCliente !== clienteId) mostrar = false;
 
-            // Excepción Transporte
             if (categoria === 'TRANSPORTE' && tipo === 'GASTO') mostrar = true;
 
             if (mostrar) {
@@ -259,12 +282,20 @@ window.addEventListener('load', function() {
             filtrarPedidosVisibles();
         });
     }
-    if (selectCategoria) selectCategoria.addEventListener('change', filtrarPedidosVisibles);
+    
+    if (selectCategoria) {
+        selectCategoria.addEventListener('change', function() {
+            filtrarProveedoresPorCategoria(); // Filtramos proveedores al cambiar categoría
+            filtrarPedidosVisibles();
+        });
+    }
+    
     if (selectProveedor) selectProveedor.addEventListener('change', filtrarPedidosVisibles);
     if (selectCliente) selectCliente.addEventListener('change', filtrarPedidosVisibles);
 
     // Ejecutar al cargar
     actualizarBloques();
+    filtrarProveedoresPorCategoria(); // Aplicar filtro inicial
     filtrarPedidosVisibles();
     
     {% if proveedor_defecto %}
