@@ -174,6 +174,12 @@ def nueva_factura(request):
         except Exception as e:
             messages.error(request, f'❌ Error: {str(e)}')
 
+    # 🆕 1. LEER PARÁMETROS DE LA URL
+    tipo_url = request.GET.get('tipo')
+    proveedor_url_id = request.GET.get('proveedor')
+    cliente_url_id = request.GET.get('cliente')
+    categoria_url = request.GET.get('categoria')
+    
     tipo_defecto = 'INGRESO'
     cliente_defecto = None
     proveedor_defecto = None
@@ -181,6 +187,7 @@ def nueva_factura(request):
     categoria_defecto = 'OTROS'
     bloqueado = False
 
+    # Si venimos de un pedido, bloqueamos y pre-seleccionamos
     if pedido_pre:
         bloqueado = True
         if pedido_pre.tipo == 'COMPRA_MAT' or pedido_pre.tipo == 'MAQUILA':
@@ -193,18 +200,20 @@ def nueva_factura(request):
         
         pedido_defecto = pedido_pre
 
-    # Leemos si se ha seleccionado un proveedor o cliente por GET (cuando el usuario recarga)
-    proveedor_get = request.GET.get('proveedor')
-    cliente_get = request.GET.get('cliente')
+    # Si venimos de una recarga (URL), aplicamos lo seleccionado
+    if tipo_url:
+        tipo_defecto = tipo_url
+    if categoria_url:
+        categoria_defecto = categoria_url
     
-    if proveedor_get:
-        proveedor_defecto = Proveedor.objects.filter(id=proveedor_get).first()
-        tipo_defecto = 'GASTO'
-    if cliente_get:
-        cliente_defecto = Cliente.objects.filter(id=cliente_get).first()
-        tipo_defecto = 'INGRESO'
+    if proveedor_url_id:
+        proveedor_defecto = Proveedor.objects.filter(id=proveedor_url_id).first()
+        tipo_defecto = 'GASTO'  # Si hay proveedor, forzamos Gasto
+    if cliente_url_id:
+        cliente_defecto = Cliente.objects.filter(id=cliente_url_id).first()
+        tipo_defecto = 'INGRESO'  # Si hay cliente, forzamos Ingreso
 
-    # 🆕 FILTRO DE PEDIDOS (Lógica pura de servidor)
+    # 🆕 2. FILTRAR PEDIDOS SEGÚN TIPO Y ENTIDAD
     pedidos_disponibles = Pedido.objects.none()
 
     if tipo_defecto == 'INGRESO' and cliente_defecto:
@@ -214,7 +223,7 @@ def nueva_factura(request):
     
     elif tipo_defecto == 'GASTO' and proveedor_defecto:
         if categoria_defecto == 'TRANSPORTE':
-            # Para transporte, permitimos ventas y compras (porque el transporte se asocia a la venta)
+            # Transporte permite asociar a ventas y compras
             pedidos_disponibles = Pedido.objects.filter(
                 tipo__in=['VENTA_MAT', 'COMPRA_MAT'], facturas__isnull=True
             ).order_by('-fecha')
@@ -223,7 +232,7 @@ def nueva_factura(request):
                 tipo__in=['COMPRA_MAT', 'MAQUILA'], proveedor=proveedor_defecto, facturas__isnull=True
             ).order_by('-fecha')
 
-    # 🆕 FILTRO DE CLIENTES (Solo si es ingreso)
+    # 🆕 3. FILTRAR CLIENTES DISPONIBLES (Si es ingreso)
     if tipo_defecto == 'INGRESO':
         clientes_disponibles = Cliente.objects.all().order_by('nombre')
     else:

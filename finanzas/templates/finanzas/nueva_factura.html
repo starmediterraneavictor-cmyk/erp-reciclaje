@@ -172,7 +172,37 @@ window.addEventListener('load', function() {
     const selectProveedor = document.getElementById('id_proveedor_edit'); 
     const selectCliente = document.querySelector('select[name="cliente"]');
     
-    // 🔄 RECARGA AUTOMÁTICA AL CAMBIAR PROVEEDOR O CLIENTE
+    const bloqueCliente = document.getElementById('bloque-cliente');
+    const bloqueProveedor = document.getElementById('bloque-proveedor');
+    const bloqueArchivo = document.getElementById('bloque-archivo-factura');
+
+    // 🆕 1. ACTUALIZAR VISIBILIDAD DE BLOQUES (Cliente vs Proveedor)
+    function actualizarBloques() {
+        if (!selectTipo) return;
+        
+        if (selectTipo.value === 'INGRESO') {
+            if(bloqueCliente) bloqueCliente.classList.remove('d-none');
+            if(bloqueProveedor) bloqueProveedor.classList.add('d-none');
+            if(bloqueArchivo) bloqueArchivo.classList.add('d-none');
+            
+            const textoTipoCuenta = document.getElementById('tipo-cuenta');
+            const textoDescCuenta = document.getElementById('texto-cuenta');
+            if(textoTipoCuenta) textoTipoCuenta.textContent = 'cobrar';
+            if(textoDescCuenta) textoDescCuenta.textContent = 'Se creará una cuenta por cobrar con los datos de esta factura.';
+        } else {
+            if(bloqueCliente) bloqueCliente.classList.add('d-none');
+            if(bloqueProveedor) bloqueProveedor.classList.remove('d-none');
+            if(bloqueArchivo) bloqueArchivo.classList.remove('d-none');
+            
+            const textoTipoCuenta = document.getElementById('tipo-cuenta');
+            const textoDescCuenta = document.getElementById('texto-cuenta');
+            if(textoTipoCuenta) textoTipoCuenta.textContent = 'pagar';
+            if(textoDescCuenta) textoDescCuenta.textContent = 'Se creará una cuenta por pagar con los datos de esta factura.';
+        }
+    }
+
+    // 🆕 2. RECARGA AUTOMÁTICA AL CAMBIAR PROVEEDOR/CLIENTE
+    // Esto permite que el servidor filtre los pedidos sin perder los datos
     if (selectProveedor) {
         selectProveedor.addEventListener('change', function() {
             const url = new URL(window.location.href);
@@ -190,6 +220,20 @@ window.addEventListener('load', function() {
             window.location.href = url.toString();
         });
     }
+
+    // 🆕 3. RECARGA AL CAMBIAR TIPO (Para que aparezca Cliente o Proveedor)
+    if (selectTipo) {
+        selectTipo.addEventListener('change', function() {
+            const url = new URL(window.location.href);
+            url.searchParams.set('tipo', this.value);
+            url.searchParams.delete('proveedor');
+            url.searchParams.delete('cliente');
+            window.location.href = url.toString();
+        });
+    }
+
+    // Ejecutar al cargar
+    actualizarBloques();
 });
 </script>
 {% endblock %}
