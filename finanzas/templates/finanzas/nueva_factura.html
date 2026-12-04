@@ -86,9 +86,12 @@
                 </div>
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Pedidos asociados</label>
-                    <div class="border rounded p-3" style="max-height: 200px; overflow-y: auto; background-color: #f8f9fa;">
+                    <div class="border rounded p-3" style="max-height: 200px; overflow-y: auto; background-color: #f8f9fa;" id="lista-pedidos">
                         {% for p in pedidos %}
-                            <div class="form-check">
+                            <div class="form-check pedido-item" 
+                                 data-proveedor="{{ p.proveedor.id|default:'' }}" 
+                                 data-cliente="{{ p.cliente.id|default:'' }}"
+                                 data-tipo="{{ p.tipo }}">
                                 <input class="form-check-input" type="checkbox" name="pedidos" value="{{ p.id }}" id="pedido_{{ p.id }}"
                                        {% if pedido_defecto and pedido_defecto.id == p.id %}checked{% endif %}>
                                 <label class="form-check-label" for="pedido_{{ p.id }}">
@@ -294,32 +297,58 @@ window.addEventListener('load', function() {
     }
     {% endif %}
 
-    // 🆕 RECARGA AUTOMÁTICA AL CAMBIAR DE PROVEEDOR
-    if (selectProveedor) {
-        selectProveedor.addEventListener('change', function() {
-            // Si el tipo es GASTO y hay un proveedor seleccionado, recargamos la página
-            // para que el servidor filtre los pedidos de ese proveedor.
-            if (selectTipo && selectTipo.value === 'GASTO' && this.value) {
-                const url = new URL(window.location.href);
-                url.searchParams.set('tipo', 'GASTO');
-                url.searchParams.set('proveedor_id', this.value);
-                window.location.href = url.toString(); // Recarga la página
+    // 🆕 FUNCIÓN PARA FILTRAR PEDIDOS SIN RECARGAR
+    function filtrarPedidosVisibles() {
+        const listaPedidos = document.getElementById('lista-pedidos');
+        if (!listaPedidos) return;
+
+        const tipo = selectTipo ? selectTipo.value : '';
+        const categoria = selectCategoria ? selectCategoria.value : '';
+        const proveedorId = selectProveedor ? selectProveedor.value : '';
+        const clienteId = document.querySelector('select[name="cliente"]')?.value || '';
+
+        const items = listaPedidos.querySelectorAll('.pedido-item');
+
+        items.forEach(item => {
+            const itemProveedor = item.getAttribute('data-proveedor');
+            const itemCliente = item.getAttribute('data-cliente');
+            const itemTipo = item.getAttribute('data-tipo');
+
+            let mostrar = true;
+
+            // 1. Filtrar por Tipo
+            if (tipo === 'INGRESO' && itemTipo !== 'VENTA_MAT') mostrar = false;
+            if (tipo === 'GASTO' && itemTipo === 'VENTA_MAT') mostrar = false;
+
+            // 2. Filtrar por Proveedor/Cliente
+            if (tipo === 'GASTO' && proveedorId && itemProveedor !== proveedorId) mostrar = false;
+            if (tipo === 'INGRESO' && clienteId && itemCliente !== clienteId) mostrar = false;
+
+            // 3. Excepción Transporte (permitir ventas)
+            if (categoria === 'TRANSPORTE' && tipo === 'GASTO') mostrar = true;
+
+            // Aplicar visibilidad
+            if (mostrar) {
+                item.classList.remove('d-none');
+            } else {
+                item.classList.add('d-none');
+                // Si se oculta, desmarcamos el checkbox para no enviarlo
+                const checkbox = item.querySelector('input[type="checkbox"]');
+                if (checkbox) checkbox.checked = false;
             }
         });
     }
+
+    // Escuchar cambios para volver a filtrar
+    if (selectTipo) selectTipo.addEventListener('change', filtrarPedidosVisibles);
+    if (selectCategoria) selectCategoria.addEventListener('change', filtrarPedidosVisibles);
+    if (selectProveedor) selectProveedor.addEventListener('change', filtrarPedidosVisibles);
     
-    // 🆕 RECARGA AUTOMÁTICA AL CAMBIAR DE CATEGORÍA
-    if (selectCategoria) {
-        selectCategoria.addEventListener('change', function() {
-            const url = new URL(window.location.href);
-            url.searchParams.set('categoria', this.value);
-            // Si el tipo es GASTO, nos aseguramos de que se mantenga
-            if (selectTipo && selectTipo.value === 'GASTO') {
-                url.searchParams.set('tipo', 'GASTO');
-            }
-            window.location.href = url.toString();
-        });
-    }
+    const selectCliente = document.querySelector('select[name="cliente"]');
+    if (selectCliente) selectCliente.addEventListener('change', filtrarPedidosVisibles);
+
+    // Ejecutar al cargar
+    filtrarPedidosVisibles();
 });
 </script>
 {% endblock %}
