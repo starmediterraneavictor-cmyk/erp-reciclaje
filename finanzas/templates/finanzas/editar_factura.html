@@ -122,7 +122,6 @@
             <div class="row">
                 <div class="col-md-4 mb-3">
                     <label class="form-label">Base (€)</label>
-                    <!-- 🆕 Corregido el name a "base" -->
                     <input type="number" step="0.01" name="base" class="form-control" value="{{ factura.base|unlocalize }}" required>
                 </div>
                 <div class="col-md-3 mb-3">
@@ -166,6 +165,7 @@ window.addEventListener('load', function() {
     const bloqueProveedor = document.getElementById('bloque-proveedor');
     const bloqueArchivo = document.getElementById('bloque-archivo-factura');
     
+    // 1. MOSTRAR/OCULTAR CLIENTE O PROVEEDOR
     function actualizarBloques() {
         if (!selectTipo) return;
         if (selectTipo.value === 'INGRESO') {
@@ -179,6 +179,7 @@ window.addEventListener('load', function() {
         }
     }
 
+    // 2. FILTRAR PROVEEDORES POR CATEGORÍA
     function filtrarProveedores() {
         if (!selectCategoria || !selectProveedor) return;
         
@@ -201,12 +202,7 @@ window.addEventListener('load', function() {
         });
     }
 
-    if (selectTipo) selectTipo.addEventListener('change', actualizarBloques);
-    if (selectCategoria) selectCategoria.addEventListener('change', filtrarProveedores);
-
-    actualizarBloques();
-
-    // 🆕 LÓGICA PARA EL IVA MANUAL (DENTRO del load)
+    // 3. LÓGICA PARA EL IVA MANUAL
     const inputIvaPct = document.querySelector('input[name="iva_porcentaje"]');
     const inputIvaManual = document.querySelector('input[name="iva_manual"]');
 
@@ -223,10 +219,18 @@ window.addEventListener('load', function() {
         }
     }
 
+    // --- EVENTOS ---
+    if (selectTipo) selectTipo.addEventListener('change', actualizarBloques);
+    if (selectCategoria) selectCategoria.addEventListener('change', filtrarProveedores);
+    
     if (inputIvaManual) {
         inputIvaManual.addEventListener('input', actualizarIvaManual);
         actualizarIvaManual(); // Ejecutar al cargar
     }
+
+    // Ejecutar al cargar
+    actualizarBloques();
+    filtrarProveedores();
 });
 </script>
 {% endblock %}

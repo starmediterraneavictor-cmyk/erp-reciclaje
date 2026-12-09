@@ -177,11 +177,13 @@ window.addEventListener('load', function() {
     const selectTipo = document.getElementById('id_tipo');
     const selectCategoria = document.getElementById('id_categoria');
     const selectProveedor = document.getElementById('id_proveedor_edit');
+    const selectCliente = document.querySelector('select[name="cliente"]');
     
     const bloqueCliente = document.getElementById('bloque-cliente');
     const bloqueProveedor = document.getElementById('bloque-proveedor');
     const bloqueArchivo = document.getElementById('bloque-archivo-factura');
-    
+
+    // 🆕 1. MOSTRAR/OCULTAR CLIENTE O PROVEEDOR SEGÚN TIPO
     function actualizarBloques() {
         if (!selectTipo) return;
         if (selectTipo.value === 'INGRESO') {
@@ -195,19 +197,18 @@ window.addEventListener('load', function() {
         }
     }
 
+    // 🆕 2. FILTRAR PROVEEDORES POR CATEGORÍA (Sobre los options del HTML)
     function filtrarProveedores() {
         if (!selectCategoria || !selectProveedor) return;
         
         const categoria = selectCategoria.value;
-        const opciones = selectProveedor.querySelectorAll('.opcion-proveedor');
+        const opciones = selectProveedor.querySelectorAll('option');
         
-        let permitidos = [categoria];
-        if (categoria === 'RENTA_PARKING') permitidos.push('TRANSPORTE');
-        if (categoria === 'TRANSPORTE') permitidos.push('RENTA_PARKING');
-
         opciones.forEach(opt => {
-            const tipo = opt.getAttribute('data-tipo');
-            if (permitidos.includes(tipo) || !categoria || categoria === 'OTROS') {
+            if (!opt.value) return;
+            const tipoProveedor = opt.getAttribute('data-tipo');
+            
+            if (tipoProveedor === categoria || categoria === 'OTROS' || !categoria) {
                 opt.style.display = '';
                 opt.disabled = false;
             } else {
@@ -215,14 +216,54 @@ window.addEventListener('load', function() {
                 opt.disabled = true;
             }
         });
+        
+        // Si el proveedor seleccionado ya no es válido, lo desmarcamos
+        if (selectProveedor.options[selectProveedor.selectedIndex]?.style.display === 'none') {
+            selectProveedor.value = '';
+        }
     }
 
-    if (selectTipo) selectTipo.addEventListener('change', actualizarBloques);
-    if (selectCategoria) selectCategoria.addEventListener('change', filtrarProveedores);
+    // 🆕 3. FILTRAR PEDIDOS VISUALMENTE
+    function filtrarPedidosVisibles() {
+        const listaPedidos = document.getElementById('lista-pedidos');
+        if (!listaPedidos) return;
 
-    actualizarBloques();
+        const tipo = selectTipo ? selectTipo.value : '';
+        const categoria = selectCategoria ? selectCategoria.value : '';
+        const proveedorId = selectProveedor ? selectProveedor.value : '';
+        const clienteId = selectCliente ? selectCliente.value : '';
 
-    // 🆕 LÓGICA PARA EL IVA MANUAL (DENTRO del load)
+        const items = listaPedidos.querySelectorAll('.pedido-item');
+
+        items.forEach(item => {
+            const itemProveedor = item.getAttribute('data-proveedor');
+            const itemCliente = item.getAttribute('data-cliente');
+            const itemTipo = item.getAttribute('data-tipo');
+
+            let mostrar = true;
+
+            // Filtro por tipo (Gasto vs Ingreso)
+            if (tipo === 'INGRESO' && itemTipo !== 'VENTA_MAT') mostrar = false;
+            if (tipo === 'GASTO' && itemTipo === 'VENTA_MAT') mostrar = false;
+
+            // Filtro por Proveedor/Cliente
+            if (tipo === 'GASTO' && proveedorId && itemProveedor !== proveedorId) mostrar = false;
+            if (tipo === 'INGRESO' && clienteId && itemCliente !== clienteId) mostrar = false;
+
+            // Excepción Transporte
+            if (categoria === 'TRANSPORTE' && tipo === 'GASTO') mostrar = true;
+
+            if (mostrar) {
+                item.classList.remove('d-none');
+            } else {
+                item.classList.add('d-none');
+                const checkbox = item.querySelector('input[type="checkbox"]');
+                if (checkbox) checkbox.checked = false;
+            }
+        });
+    }
+
+    // 🆕 4. LÓGICA PARA EL IVA MANUAL
     const inputIvaPct = document.querySelector('input[name="iva_porcentaje"]');
     const inputIvaManual = document.querySelector('input[name="iva_manual"]');
 
@@ -241,8 +282,39 @@ window.addEventListener('load', function() {
 
     if (inputIvaManual) {
         inputIvaManual.addEventListener('input', actualizarIvaManual);
-        actualizarIvaManual(); // Ejecutar al cargar
+        actualizarIvaManual();
     }
+
+    // --- EVENTOS ---
+    if (selectTipo) {
+        selectTipo.addEventListener('change', function() {
+            actualizarBloques();
+            filtrarPedidosVisibles();
+        });
+    }
+
+    if (selectCategoria) {
+        selectCategoria.addEventListener('change', function() {
+            filtrarProveedores();
+            filtrarPedidosVisibles();
+        });
+    }
+
+    if (selectProveedor) selectProveedor.addEventListener('change', filtrarPedidosVisibles);
+    if (selectCliente) selectCliente.addEventListener('change', filtrarPedidosVisibles);
+
+    // Ejecutar al cargar
+    actualizarBloques();
+    filtrarProveedores();
+    filtrarPedidosVisibles();
+
+    {% if proveedor_defecto %}
+    if (selectProveedor) {
+        selectProveedor.value = '{{ proveedor_defecto.id }}';
+        filtrarProveedores();
+        filtrarPedidosVisibles();
+    }
+    {% endif %}
 });
 </script>
 {% endblock %}
