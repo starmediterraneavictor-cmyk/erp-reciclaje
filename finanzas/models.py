@@ -92,9 +92,12 @@ class Factura(models.Model):
         if self.base:
             base = Decimal(str(self.base))
             
-            # 🆕 Si el usuario ha puesto un IVA manual, lo usamos
-            if self.iva_manual and self.iva_manual > 0:
-                self.iva = self.iva_manual
+            # 🆕 Convertimos iva_manual a Decimal para evitar el error de comparación
+            iva_manual_dec = Decimal(str(self.iva_manual or 0))
+            
+            # Si el usuario ha puesto un IVA manual mayor que 0, lo usamos
+            if iva_manual_dec > 0:
+                self.iva = iva_manual_dec
                 self.total = base + self.iva
             else:
                 # Si no, calculamos por porcentaje
