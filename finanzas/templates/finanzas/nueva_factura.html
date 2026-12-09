@@ -176,34 +176,14 @@
 window.addEventListener('load', function() {
     const selectTipo = document.getElementById('id_tipo');
     const selectCategoria = document.getElementById('id_categoria');
-    const selectProveedor = document.getElementById('id_proveedor_edit'); 
-    const selectCliente = document.querySelector('select[name="cliente"]');
+    const selectProveedor = document.getElementById('id_proveedor_edit');
     
     const bloqueCliente = document.getElementById('bloque-cliente');
     const bloqueProveedor = document.getElementById('bloque-proveedor');
     const bloqueArchivo = document.getElementById('bloque-archivo-factura');
-
-    const listaProveedores = {{ proveedores_json|safe }};
     
-    function cargarProveedores() {
-        if (!selectProveedor) return;
-        const valorActual = selectProveedor.value;
-        selectProveedor.innerHTML = '<option value="">-- Seleccionar proveedor --</option>';
-        
-        listaProveedores.forEach(p => {
-            const option = document.createElement('option');
-            option.value = p.id;
-            option.textContent = `${p.nombre} (${p.tipo})`;
-            option.setAttribute('data-tipo', p.tipo); // Guardamos el tipo para filtrar
-            selectProveedor.appendChild(option);
-        });
-        
-        if (valorActual) selectProveedor.value = valorActual;
-    }
-
     function actualizarBloques() {
         if (!selectTipo) return;
-        
         if (selectTipo.value === 'INGRESO') {
             if(bloqueCliente) bloqueCliente.classList.remove('d-none');
             if(bloqueProveedor) bloqueProveedor.classList.add('d-none');
@@ -215,18 +195,19 @@ window.addEventListener('load', function() {
         }
     }
 
-    // 🆕 FILTRAR PROVEEDORES POR CATEGORÍA
-    function filtrarProveedoresPorCategoria() {
+    function filtrarProveedores() {
         if (!selectCategoria || !selectProveedor) return;
         
         const categoria = selectCategoria.value;
-        const opciones = selectProveedor.querySelectorAll('option');
+        const opciones = selectProveedor.querySelectorAll('.opcion-proveedor');
         
+        let permitidos = [categoria];
+        if (categoria === 'RENTA_PARKING') permitidos.push('TRANSPORTE');
+        if (categoria === 'TRANSPORTE') permitidos.push('RENTA_PARKING');
+
         opciones.forEach(opt => {
-            if (!opt.value) return; // Saltar la opción por defecto
-            const tipoProveedor = opt.getAttribute('data-tipo');
-            
-            if (tipoProveedor === categoria || categoria === 'OTROS' || !categoria) {
+            const tipo = opt.getAttribute('data-tipo');
+            if (permitidos.includes(tipo) || !categoria || categoria === 'OTROS') {
                 opt.style.display = '';
                 opt.disabled = false;
             } else {
@@ -234,81 +215,34 @@ window.addEventListener('load', function() {
                 opt.disabled = true;
             }
         });
+    }
+
+    if (selectTipo) selectTipo.addEventListener('change', actualizarBloques);
+    if (selectCategoria) selectCategoria.addEventListener('change', filtrarProveedores);
+
+    actualizarBloques();
+
+    // 🆕 LÓGICA PARA EL IVA MANUAL (DENTRO del load)
+    const inputIvaPct = document.querySelector('input[name="iva_porcentaje"]');
+    const inputIvaManual = document.querySelector('input[name="iva_manual"]');
+
+    function actualizarIvaManual() {
+        if (!inputIvaManual || !inputIvaPct) return;
         
-        // Si el proveedor seleccionado ya no es válido, lo desmarcamos
-        if (selectProveedor.options[selectProveedor.selectedIndex]?.style.display === 'none') {
-            selectProveedor.value = '';
+        const ivaManual = parseFloat(inputIvaManual.value) || 0;
+        
+        if (ivaManual > 0) {
+            inputIvaPct.value = '0';
+            inputIvaPct.disabled = true;
+        } else {
+            inputIvaPct.disabled = false;
         }
     }
 
-    // 🆕 FILTRAR PEDIDOS VISUALMENTE
-    function filtrarPedidosVisibles() {
-        const listaPedidos = document.getElementById('lista-pedidos');
-        if (!listaPedidos) return;
-
-        const tipo = selectTipo ? selectTipo.value : '';
-        const categoria = selectCategoria ? selectCategoria.value : '';
-        const proveedorId = selectProveedor ? selectProveedor.value : '';
-        const clienteId = selectCliente ? selectCliente.value : '';
-
-        const items = listaPedidos.querySelectorAll('.pedido-item');
-
-        items.forEach(item => {
-            const itemProveedor = item.getAttribute('data-proveedor');
-            const itemCliente = item.getAttribute('data-cliente');
-            const itemTipo = item.getAttribute('data-tipo');
-
-            let mostrar = true;
-
-            if (tipo === 'INGRESO' && itemTipo !== 'VENTA_MAT') mostrar = false;
-            if (tipo === 'GASTO' && itemTipo === 'VENTA_MAT') mostrar = false;
-
-            if (tipo === 'GASTO' && proveedorId && itemProveedor !== proveedorId) mostrar = false;
-            if (tipo === 'INGRESO' && clienteId && itemCliente !== clienteId) mostrar = false;
-
-            if (categoria === 'TRANSPORTE' && tipo === 'GASTO') mostrar = true;
-
-            if (mostrar) {
-                item.classList.remove('d-none');
-            } else {
-                item.classList.add('d-none');
-                const checkbox = item.querySelector('input[type="checkbox"]');
-                if (checkbox) checkbox.checked = false;
-            }
-        });
+    if (inputIvaManual) {
+        inputIvaManual.addEventListener('input', actualizarIvaManual);
+        actualizarIvaManual(); // Ejecutar al cargar
     }
-
-    // --- EVENTOS ---
-    cargarProveedores();
-    
-    if (selectTipo) {
-        selectTipo.addEventListener('change', function() {
-            actualizarBloques();
-            filtrarPedidosVisibles();
-        });
-    }
-    
-    if (selectCategoria) {
-        selectCategoria.addEventListener('change', function() {
-            filtrarProveedoresPorCategoria(); // Filtramos proveedores al cambiar categoría
-            filtrarPedidosVisibles();
-        });
-    }
-    
-    if (selectProveedor) selectProveedor.addEventListener('change', filtrarPedidosVisibles);
-    if (selectCliente) selectCliente.addEventListener('change', filtrarPedidosVisibles);
-
-    // Ejecutar al cargar
-    actualizarBloques();
-    filtrarProveedoresPorCategoria(); // Aplicar filtro inicial
-    filtrarPedidosVisibles();
-    
-    {% if proveedor_defecto %}
-    if (selectProveedor) {
-        selectProveedor.value = '{{ proveedor_defecto.id }}';
-        filtrarPedidosVisibles();
-    }
-    {% endif %}
 });
 </script>
 {% endblock %}

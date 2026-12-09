@@ -205,6 +205,28 @@ window.addEventListener('load', function() {
     if (selectCategoria) selectCategoria.addEventListener('change', filtrarProveedores);
 
     actualizarBloques();
+
+    // 🆕 LÓGICA PARA EL IVA MANUAL (DENTRO del load)
+    const inputIvaPct = document.querySelector('input[name="iva_porcentaje"]');
+    const inputIvaManual = document.querySelector('input[name="iva_manual"]');
+
+    function actualizarIvaManual() {
+        if (!inputIvaManual || !inputIvaPct) return;
+        
+        const ivaManual = parseFloat(inputIvaManual.value) || 0;
+        
+        if (ivaManual > 0) {
+            inputIvaPct.value = '0';
+            inputIvaPct.disabled = true;
+        } else {
+            inputIvaPct.disabled = false;
+        }
+    }
+
+    if (inputIvaManual) {
+        inputIvaManual.addEventListener('input', actualizarIvaManual);
+        actualizarIvaManual(); // Ejecutar al cargar
+    }
 });
 </script>
 {% endblock %}
