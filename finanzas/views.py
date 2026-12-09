@@ -197,9 +197,9 @@ def nueva_factura(request):
         pedido_defecto = pedido_pre
 
     # 🆕 CARGAMOS TODOS LOS PEDIDOS POSIBLES. EL JS LOS FILTRARÁ.
-    pedidos_disponibles = Pedido.objects.filter(
-        facturas__isnull=True
-    ).distinct().order_by('-fecha')
+    # Mostramos tanto los que no tienen factura como los que ya tienen, 
+    # para poder agrupar varios pedidos en una misma factura.
+    pedidos_disponibles = Pedido.objects.all().distinct().order_by('-fecha')
 
     # 🆕 CLIENTES: Si es gasto, no mostramos el desplegable, pero lo cargamos por si acaso
     clientes_disponibles = Cliente.objects.all().order_by('nombre')
@@ -281,9 +281,8 @@ def editar_factura(request, factura_id):
     if factura.categoria in ['RENTA_PARKING', 'ALQUILER', 'SERVICIOS_PROFESIONALES', 'SUMINISTROS', 'IMPUESTOS', 'MANTENIMIENTO', 'ATENCION_COMERCIAL']:
         pedidos_disponibles = Pedido.objects.none()
     else:
-        # Tu lógica actual de pedidos
         if factura.tipo == 'GASTO' and factura.proveedor:
-        # 🆕 Mostramos pedidos libres Y los que ya tienen factura (para poder agruparlos)
+            # 🆕 Mostramos pedidos libres Y los que ya tienen factura para agruparlos
             pedidos_disponibles = Pedido.objects.all().distinct().order_by('-fecha')
         else:
             pedidos_disponibles = Pedido.objects.filter(
