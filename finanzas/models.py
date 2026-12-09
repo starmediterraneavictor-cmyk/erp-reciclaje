@@ -60,6 +60,7 @@ class Factura(models.Model):
     base = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     iva_porcentaje = models.DecimalField(max_digits=5, decimal_places=2, default=21)
     iva = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    iva_manual = models.DecimalField(max_digits=12, decimal_places=2, default=0, verbose_name="IVA Manual (€)")
     total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     
     estado_pago = models.CharField(max_length=20, choices=ESTADO_PAGO, default='PENDIENTE')
@@ -90,11 +91,16 @@ class Factura(models.Model):
     def save(self, *args, **kwargs):
         if self.base:
             base = Decimal(str(self.base))
-            iva_pct = Decimal(str(self.iva_porcentaje))
             
-            # 🆕 Ya NO forzamos el IVA a 0. Respetamos lo que ponga el usuario.
-            self.iva = base * (iva_pct / Decimal('100'))
-            self.total = base + self.iva
+            # 🆕 Si el usuario ha puesto un IVA manual, lo usamos
+            if self.iva_manual and self.iva_manual > 0:
+                self.iva = self.iva_manual
+                self.total = base + self.iva
+            else:
+                # Si no, calculamos por porcentaje
+                iva_pct = Decimal(str(self.iva_porcentaje))
+                self.iva = base * (iva_pct / Decimal('100'))
+                self.total = base + self.iva
             
         super().save(*args, **kwargs)
     

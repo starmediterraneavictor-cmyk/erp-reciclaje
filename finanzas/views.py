@@ -156,6 +156,7 @@ def nueva_factura(request):
                 categoria=request.POST.get('categoria', 'OTROS'),
                 base=request.POST.get('base', 0),
                 iva_porcentaje=request.POST.get('iva_porcentaje', 21),
+                iva_manual=request.POST.get('iva_manual', 0),
                 estado_pago=request.POST.get('estado_pago', 'PENDIENTE'),
                 notas=request.POST.get('notas', ''),
                 archivo_justificante=request.FILES.get('archivo_factura') or None,
@@ -242,6 +243,7 @@ def editar_factura(request, factura_id):
             factura.categoria = request.POST.get('categoria')
             factura.base = request.POST.get('base', 0)
             factura.iva_porcentaje = request.POST.get('iva_porcentaje', 21)
+            factura.iva_manual = request.POST.get('iva_manual', 0)
             factura.estado_pago = request.POST.get('estado_pago')
             factura.notas = request.POST.get('notas', '')
             

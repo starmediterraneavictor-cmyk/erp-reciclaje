@@ -125,9 +125,14 @@
                     <!-- 🆕 Corregido el name a "base" -->
                     <input type="number" step="0.01" name="base" class="form-control" value="{{ factura.base|unlocalize }}" required>
                 </div>
-                <div class="col-md-4 mb-3">
+                <div class="col-md-3 mb-3">
                     <label class="form-label">IVA (%)</label>
-                    <input type="number" step="0.01" name="iva_porcentaje" class="form-control" value="{{ factura.iva_porcentaje|unlocalize }}">
+                    <input type="number" step="0.01" name="iva_porcentaje" class="form-control" value="21">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">IVA Manual (€)</label>
+                    <input type="number" step="0.01" name="iva_manual" class="form-control" value="0" placeholder="Ej: 5.35">
+                    <small class="text-muted">Si rellenas esto, ignora el %</small>
                 </div>
                 <div class="col-md-4 mb-3">
                     <label class="form-label">Estado pago</label>
