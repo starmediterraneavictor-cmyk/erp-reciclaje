@@ -283,9 +283,8 @@ def editar_factura(request, factura_id):
     else:
         # Tu lógica actual de pedidos
         if factura.tipo == 'GASTO' and factura.proveedor:
-            pedidos_disponibles = Pedido.objects.filter(
-                Q(proveedor=factura.proveedor) & (Q(facturas__isnull=True) | Q(id__in=factura.pedidos.all()))
-            ).distinct().order_by('-fecha')
+        # 🆕 Mostramos pedidos libres Y los que ya tienen factura (para poder agruparlos)
+            pedidos_disponibles = Pedido.objects.all().distinct().order_by('-fecha')
         else:
             pedidos_disponibles = Pedido.objects.filter(
                 Q(facturas__isnull=True) | Q(id__in=factura.pedidos.all())
