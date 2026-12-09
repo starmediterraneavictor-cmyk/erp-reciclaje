@@ -127,11 +127,11 @@
                 </div>
                 <div class="col-md-3 mb-3">
                     <label class="form-label">IVA (%)</label>
-                    <input type="number" step="0.01" name="iva_porcentaje" class="form-control" value="21">
+                    <input type="number" step="0.01" name="iva_porcentaje" class="form-control" value="{{ factura.iva_porcentaje|default:21|unlocalize }}">
                 </div>
                 <div class="col-md-3 mb-3">
                     <label class="form-label">IVA Manual (€)</label>
-                    <input type="number" step="0.01" name="iva_manual" class="form-control" value="0" placeholder="Ej: 5.35">
+                    <input type="number" step="0.01" name="iva_manual" class="form-control" value="{{ factura.iva_manual|default:0|unlocalize }}">
                     <small class="text-muted">Si rellenas esto, ignora el %</small>
                 </div>
                 <div class="col-md-4 mb-3">
