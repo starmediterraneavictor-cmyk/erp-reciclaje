@@ -186,14 +186,28 @@ window.addEventListener('load', function() {
     // 🆕 1. MOSTRAR/OCULTAR CLIENTE O PROVEEDOR SEGÚN TIPO
     function actualizarBloques() {
         if (!selectTipo) return;
+        
         if (selectTipo.value === 'INGRESO') {
             if(bloqueCliente) bloqueCliente.classList.remove('d-none');
             if(bloqueProveedor) bloqueProveedor.classList.add('d-none');
             if(bloqueArchivo) bloqueArchivo.classList.add('d-none');
+            
+            // 🆕 Cambiar texto para INGRESO
+            const textoTipoCuenta = document.getElementById('tipo-cuenta');
+            const textoDescCuenta = document.getElementById('texto-cuenta');
+            if(textoTipoCuenta) textoTipoCuenta.textContent = 'cobrar';
+            if(textoDescCuenta) textoDescCuenta.textContent = 'Se creará una cuenta por cobrar con los datos de esta factura.';
+            
         } else {
             if(bloqueCliente) bloqueCliente.classList.add('d-none');
             if(bloqueProveedor) bloqueProveedor.classList.remove('d-none');
             if(bloqueArchivo) bloqueArchivo.classList.remove('d-none');
+            
+            // 🆕 Cambiar texto para GASTO
+            const textoTipoCuenta = document.getElementById('tipo-cuenta');
+            const textoDescCuenta = document.getElementById('texto-cuenta');
+            if(textoTipoCuenta) textoTipoCuenta.textContent = 'pagar';
+            if(textoDescCuenta) textoDescCuenta.textContent = 'Se creará una cuenta por pagar con los datos de esta factura.';
         }
     }
 
