@@ -157,6 +157,8 @@ def nueva_factura(request):
                 base=request.POST.get('base', 0),
                 iva_porcentaje=request.POST.get('iva_porcentaje', 21),
                 iva_manual=request.POST.get('iva_manual', 0),
+                iva=request.POST.get('iva_manual', 0) or 0, # 🆕 Pasamos el IVA manual al campo iva
+                total=0, # Se calculará en el save()
                 estado_pago=request.POST.get('estado_pago', 'PENDIENTE'),
                 notas=request.POST.get('notas', ''),
                 archivo_justificante=request.FILES.get('archivo_factura') or None,
