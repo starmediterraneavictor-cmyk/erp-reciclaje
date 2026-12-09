@@ -281,9 +281,12 @@ def editar_factura(request, factura_id):
     if factura.categoria in ['RENTA_PARKING', 'ALQUILER', 'SERVICIOS_PROFESIONALES', 'SUMINISTROS', 'IMPUESTOS', 'MANTENIMIENTO', 'ATENCION_COMERCIAL']:
         pedidos_disponibles = Pedido.objects.none()
     else:
+        # Mostramos solo los pedidos del proveedor de esta factura
         if factura.tipo == 'GASTO' and factura.proveedor:
-            # 🆕 Mostramos pedidos libres Y los que ya tienen factura para agruparlos
-            pedidos_disponibles = Pedido.objects.all().distinct().order_by('-fecha')
+            pedidos_disponibles = Pedido.objects.filter(
+                Q(proveedor=factura.proveedor) & 
+                (Q(facturas__isnull=True) | Q(id__in=factura.pedidos.all()))
+            ).distinct().order_by('-fecha')
         else:
             pedidos_disponibles = Pedido.objects.filter(
                 Q(facturas__isnull=True) | Q(id__in=factura.pedidos.all())
