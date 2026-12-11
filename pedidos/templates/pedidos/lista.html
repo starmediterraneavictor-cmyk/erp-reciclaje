@@ -79,6 +79,11 @@
                     {% endfor %}
                 </select>
             </div>
+            <!-- 🆕 Nuevo filtro por nombre de material -->
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Nombre Material</label>
+                <input type="text" name="material_nombre" class="form-control form-control-sm" placeholder="Ej: BIGBAG" value="{{ material_nombre_filtro }}">
+            </div>
             <div class="col-md-2">
                 <label class="form-label small mb-1">Facturación</label>
                 <select name="facturado" class="form-select form-select-sm">

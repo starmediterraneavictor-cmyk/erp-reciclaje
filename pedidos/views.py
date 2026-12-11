@@ -40,6 +40,7 @@ def lista_pedidos(request):
     hasta = request.GET.get('hasta', '')
     buscar = request.GET.get('buscar', '').strip()
     material_tipo = request.GET.get('material_tipo', '')
+    material_nombre = request.GET.get('material_nombre', '').strip()
     estado_factura = request.GET.get('facturado', '')
 
     if tipo:
@@ -60,6 +61,10 @@ def lista_pedidos(request):
 
     if material_tipo:
         pedidos = pedidos.filter(detalles__material__tipo=material_tipo).distinct()
+
+    # 🆕 Filtro por nombre de material
+    if material_nombre:
+        pedidos = pedidos.filter(detalles__material__nombre__icontains=material_nombre).distinct()
 
     # 🆕 Aplicar filtro de facturación
     if estado_factura == 'SI':
@@ -156,6 +161,7 @@ def lista_pedidos(request):
         'material_tipo_filtro': material_tipo,
         'tipos_materiales': tipos_materiales,
         'facturado_filtro': estado_factura,
+        'material_nombre_filtro': material_nombre,
     }
     return render(request, 'pedidos/lista.html', context)
 
