@@ -120,11 +120,25 @@
                     <td>
                         <a href="{% url 'detalle_pedido' p.id %}?return_url={{ request.GET.urlencode|urlencode }}"><strong>{{ p.numero_pedido }}</strong></a>
                         
-                        <!-- 🆕 Mostramos el badge de la primera factura asociada -->
-                        {% if p.facturas.exists %}
-                            <br><a href="{% url 'editar_factura' p.facturas.first.id %}" class="badge bg-success text-decoration-none" title="Ver factura">💰 {{ p.facturas.first.numero_factura }}</a>
+                        <!-- 🆕 Indicador de Facturación -->
+                        {% if p.tipo == 'VENTA_MAT' or p.tipo == 'COMPRA_MAT' or p.tipo == 'MAQUILA' %}
+                            {% if p.facturas.exists %}
+                                <br><a href="{% url 'editar_factura' p.facturas.first.id %}" class="badge bg-success text-decoration-none" title="Ver factura">💰 Facturado</a>
+                            {% else %}
+                                <br><span class="badge bg-secondary" title="Sin factura activa">⏳ Sin Factura</span>
+                            {% endif %}
                         {% endif %}
 
+                        <!-- 🆕 Indicador de Origen (para ventas) -->
+                        {% if p.tipo == 'VENTA_MAT' %}
+                            {% if p.origenes_venta.exists %}
+                                <br><span class="badge bg-info text-dark" title="Tiene origen de compra">🔗 Con Origen</span>
+                            {% else %}
+                                <br><span class="badge bg-danger" title="Falta asignar origen de compra">⚠️ Sin Origen</span>
+                            {% endif %}
+                        {% endif %}
+
+                        <!-- Indicador de venta asociada (para compras) -->
                         {% if p.venta_asociada %}
                             <br><a href="{% url 'detalle_pedido' p.venta_asociada.id %}?return_url={{ request.GET.urlencode|urlencode }}" class="badge bg-info text-dark text-decoration-none" title="Asociado a venta">🔗 {{ p.venta_asociada.numero_pedido }}</a>
                         {% endif %}
