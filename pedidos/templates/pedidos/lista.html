@@ -191,12 +191,6 @@
                     </td>
                     <td class="text-end">
                         <strong>{{ p.total_importe|formato_es }} €</strong>
-                        <!-- 🆕 Comprobamos las facturas activas -->
-                        {% if p.facturas.exists %}
-                            <br><span class="badge bg-success" title="Factura emitida">💰 Facturado</span>
-                        {% else %}
-                            <br><span class="badge bg-secondary" title="Sin factura activa">⏳ Sin factura</span>
-                        {% endif %}
                     </td>
                     <td class="text-center">
                         <a href="{% url 'detalle_pedido' p.id %}?return_url={{ request.GET.urlencode|urlencode }}" class="btn btn-outline-secondary btn-sm" title="Ver detalle"><i class="bi bi-eye"></i></a>
