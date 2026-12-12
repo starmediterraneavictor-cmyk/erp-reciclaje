@@ -7,7 +7,7 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h2>📖 {% trans "Manual de Usuario - ERP Reciclaje" %}</h2>
-    <span class="badge bg-success fs-6">v2.0 - Edición Completa</span>
+    <span class="badge bg-success fs-6">v2.1 - Edición Completa</span>
 </div>
 
 <div class="alert alert-info shadow-sm">
@@ -83,7 +83,15 @@
         <p>Son los pedidos que haces a tus proveedores. Al crearlos, puedes añadir materiales y precios. Si el proveedor te ha dado un precio, lo pones aquí. El sistema calculará el total.</p>
         
         <h6>3.2. Pedidos de Venta y Orígenes</h6>
-        <p>Cuando vendes material, <strong>debes asignar de qué pedido de compra viene</strong>. Esto se hace en el bloque "Orígenes de compra". El sistema te mostrará solo los pedidos de compra que tengan stock libre. Así podemos calcular el beneficio real de cada venta.</p>
+        <p>Cuando vendes material, <strong>debes asignar de qué pedido de compra viene</strong>. Para ello:</p>
+        <ol>
+            <li>Primero, en el bloque de <strong>Materiales</strong>, selecciona el material que estás vendiendo (ej: PP BIGBAG).</li>
+            <li>Luego, en el bloque de <strong>Orígenes de compra</strong>, el desplegable solo te mostrará los pedidos de compra que contienen ese material.</li>
+            <li>Asigna la cantidad y guarda.</li>
+        </ol>
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> <strong>Nuevo:</strong> En la lista de pedidos ahora verás indicadores visuales: <span class="badge bg-success">💰 Facturado</span> / <span class="badge bg-secondary">⏳ Sin Factura</span> y <span class="badge bg-info text-dark">🔗 Con Origen</span> / <span class="badge bg-danger">⚠️ Sin Origen</span>. Así sabrás de un vistazo qué pedidos están completos.
+        </div>
         
         <h6>3.3. Pedidos de Maquila</h6>
         <p>Son pedidos donde tú procesas material de un cliente. El sistema no te cobra el material, solo la mano de obra o el servicio.</p>
@@ -101,6 +109,9 @@
         
         <h6>4.2. Ajuste Global (Consolidado)</h6>
         <p>En lugar de generar un ajuste por cada camión (lo cual ensucia la contabilidad), pulsa el botón rojo <strong>"Generar Ajuste Global"</strong>. El sistema sumará todas las diferencias de peso y creará <strong>una única Cuenta por Pagar o Cobrar</strong> con el total. Es la forma más limpia de hacerlo.</p>
+        <div class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle"></i> <strong>Importante:</strong> Una vez generado el ajuste global, el peso real se consolida en el pedido. No podrás volver a generarlo a menos que elimines las pesadas.
+        </div>
     </div>
 </div>
 
@@ -118,6 +129,9 @@
         
         <h6>5.3. El Libro de Gastos e Ingresos</h6>
         <p>Es tu libro contable. Puedes exportarlo a Excel por trimestres para la gestoría. Asegúrate de que todas las facturas tengan su NIF y categoría correcta.</p>
+
+        <h6>5.4. IVA Manual (para facturas con varios tipos de IVA)</h6>
+        <p>Si tienes una factura con varios tipos de IVA (como los tickets de supermercado), puedes usar el campo <strong>IVA Manual (€)</strong>. Introduce el importe total del IVA y el sistema ignorará el porcentaje. El campo del % se pondrá a 0 automáticamente.</p>
     </div>
 </div>
 

@@ -78,25 +78,6 @@
                     </select>
                     <small class="text-muted">Obligatorio si es internacional</small>
                 </div>
-                
-                <!-- 🔗 ORÍGENES DE COMPRA -->
-                <div class="col-md-12 mb-3 d-none" id="bloque-origenes">
-                    <label class="form-label">🔗 Orígenes de compra</label>
-                    <div id="origenesNuevos"></div>
-                    <button type="button" class="btn btn-outline-primary btn-sm mt-2" onclick="añadirOrigen()">
-                        <i class="bi bi-plus-circle"></i> Añadir origen
-                    </button>
-                    
-                    <div class="d-flex justify-content-end mt-3 border-top pt-3">
-                        <h6 class="mb-0 me-3">Total Asignado:</h6>
-                        <h6 class="mb-0 text-primary fw-bold">
-                            <span id="total_origenes">0.00</span> tn
-                        </h6>
-                    </div>
-                    <small class="text-muted d-block mt-1">
-                        Solo aparecen los pedidos de compra que aún tienen toneladas libres.
-                    </small>
-                </div>
             </div>
         </div>
     </div>
@@ -118,7 +99,6 @@
                     <div class="row">
                         <div class="col-md-4 mb-2">
                             <label class="form-label small">Material</label>
-                            <!-- 🆕 CORREGIDO: name="material[]" -->
                             <select name="material[]" class="form-select form-select-sm material-select">
                                 <option value="">-- Seleccionar --</option>
                                 {% for m in materiales %}
@@ -155,6 +135,29 @@
                     <span id="total_toneladas">0.00</span> tn
                 </h4>
             </div>
+        </div>
+    </div>
+
+    <!-- 🔗 ORÍGENES DE COMPRA (Debajo de Materiales) -->
+    <div class="card card-custom mb-4 d-none" id="bloque-origenes">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">🔗 Orígenes de compra</h5>
+        </div>
+        <div class="card-body">
+            <div id="origenesNuevos"></div>
+            <button type="button" class="btn btn-outline-primary btn-sm mt-2" onclick="añadirOrigen()">
+                <i class="bi bi-plus-circle"></i> Añadir origen
+            </button>
+            
+            <div class="d-flex justify-content-end mt-3 border-top pt-3">
+                <h6 class="mb-0 me-3">Total Asignado:</h6>
+                <h6 class="mb-0 text-primary fw-bold">
+                    <span id="total_origenes">0.00</span> tn
+                </h6>
+            </div>
+            <small class="text-muted d-block mt-1">
+                Solo aparecen los pedidos de compra que contienen el material seleccionado arriba.
+            </small>
         </div>
     </div>
 
