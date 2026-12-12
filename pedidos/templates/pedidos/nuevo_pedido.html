@@ -118,13 +118,13 @@
                     <div class="row">
                         <div class="col-md-4 mb-2">
                             <label class="form-label small">Material</label>
-                            <select name="origen_pedido" class="form-select form-select-sm origen-select" onchange="actualizarOrigenesDisponibles()">
+                            <!-- 🆕 CORREGIDO: name="material[]" -->
+                            <select name="material[]" class="form-select form-select-sm material-select">
                                 <option value="">-- Seleccionar --</option>
-                                {% for pc in pedidos_compra %}
-                                    <option value="{{ pc.id }}" 
-                                            data-materiales="{% for d in pc.detalles.all %}{{ d.material.id }},{% endfor %}">
-                                        {{ pc.numero_pedido }} - {{ pc.entidad_nombre|truncatechars:25 }} - Quedan: {{ pc.tn_disponibles|formato_es }} tn
-                                    </option>
+                                {% for m in materiales %}
+                                <option value="{{ m.id }}" data-precio="{{ m.precio_venta|unlocalize }}">
+                                    {{ m.codigo }} - {{ m.nombre }}
+                                </option>
                                 {% endfor %}
                             </select>
                         </div>
@@ -219,6 +219,7 @@ document.addEventListener('DOMContentLoaded', function() {
     actualizarClienteProveedor();
     actualizarAvisoEstado();
     calcularTotales();
+    actualizarContadorLineas();
 });
 
 // 2. FUNCIONES PARA AÑADIR/ELIMINAR
@@ -229,6 +230,7 @@ function añadirLinea() {
     template.querySelector('select').selectedIndex = 0;
     container.appendChild(template);
     calcularTotales();
+    actualizarContadorLineas();
 }
 
 function eliminarLinea(btn) {
@@ -236,9 +238,18 @@ function eliminarLinea(btn) {
     if (lineas.length > 1) {
         btn.closest('.linea-item').remove();
         calcularTotales();
+        actualizarContadorLineas();
     } else {
         alert('Debe haber al menos una línea');
     }
+}
+
+// 🆕 CONTADOR DE LÍNEAS
+function actualizarContadorLineas() {
+    const contador = document.getElementById('contador-lineas');
+    if (!contador) return;
+    const numLineas = document.querySelectorAll('.linea-item').length;
+    contador.textContent = numLineas + (numLineas === 1 ? ' línea' : ' líneas');
 }
 
 // 🆕 ARRAY CON LOS PEDIDOS DE COMPRA Y SUS MATERIALES
@@ -259,7 +270,7 @@ function añadirOrigen(datos = null) {
             <div class="row">
                 <div class="col-md-6 mb-2">
                     <label class="form-label small">Pedido de compra</label>
-                    <select name="origen_pedido_nuevo" class="form-select form-select-sm origen-select" onchange="actualizarOrigenesDisponibles()">
+                    <select name="origen_pedido" class="form-select form-select-sm origen-select" onchange="actualizarOrigenesDisponibles()">
                         <option value="">-- Seleccionar --</option>
                         ${pedidosCompraDisponibles.map(pc => 
                             `<option value="${pc.id}" ${datos && datos.pedido_id == pc.id ? 'selected' : ''}>${pc.label}</option>`
@@ -290,7 +301,7 @@ function actualizarOrigenesDisponibles() {
         if (s.value) seleccionados.push(s.value);
     });
 
-    // 🆕 Detectar el material seleccionado en la primera línea de materiales
+    // Detectar el material seleccionado en la PRIMERA línea de materiales
     let materialSeleccionadoId = null;
     const selectMaterial = document.querySelector('select[name="material[]"]');
     if (selectMaterial && selectMaterial.value) {
@@ -334,20 +345,11 @@ document.addEventListener('change', function(e) {
     }
 });
 
-// Escuchar cuando se cambia un material para volver a filtrar
-document.addEventListener('change', function(e) {
-    if (e.target.name === 'material[]') {
-        actualizarOrigenesDisponibles();
-        // (También tienes aquí la lógica de auto-rellenar el precio, déjala igual)
-    }
-});
-
 function eliminarOrigen(btn) {
     btn.closest('.origen-item').remove();
     actualizarOrigenesDisponibles();
     calcularTotales();
 }
-
 
 // 3. CÁLCULO DE TOTALES
 function calcularTotales() {
