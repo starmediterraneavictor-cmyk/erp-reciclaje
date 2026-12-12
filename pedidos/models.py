@@ -285,8 +285,15 @@ class Pedido(models.Model):
         if self.tipo != 'COMPRA_MAT':
             return self.total_kg
         
-        # 🆕 Si hay un peso real ajustado, usamos ese. Si no, el previsto.
-        base_tn = self.peso_real_tn if self.peso_real_tn is not None else self.total_kg
+        # 🆕 1. Intentamos usar el peso real guardado
+        if self.peso_real_tn is not None:
+            base_tn = self.peso_real_tn
+        # 🆕 2. Si no hay peso real, usamos la suma de las pesadas
+        elif self.pesadas.exists():
+            base_tn = sum(p.peso_real_tn for p in self.pesadas.all())
+        # 🆕 3. Si no hay nada, usamos el total previsto
+        else:
+            base_tn = self.total_kg
         
         tn_vendidas = sum(o.cantidad_tn for o in self.ventas_asociadas.all())
         return base_tn - tn_vendidas
