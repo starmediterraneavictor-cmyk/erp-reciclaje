@@ -104,7 +104,10 @@
     <!-- Materiales -->
     <div class="card card-custom mb-4">
         <div class="card-header bg-white d-flex justify-content-between align-items-center">
-            <h5 class="mb-0">📦 Materiales</h5>
+            <h5 class="mb-0">
+                📦 Materiales 
+                <span class="badge bg-primary ms-2" id="contador-lineas">0 líneas</span>
+            </h5>
             <button type="button" class="btn btn-success btn-sm" onclick="añadirLinea()">
                 <i class="bi bi-plus-circle"></i> Añadir línea
             </button>
@@ -115,12 +118,13 @@
                     <div class="row">
                         <div class="col-md-4 mb-2">
                             <label class="form-label small">Material</label>
-                            <select name="material[]" class="form-select form-select-sm">
+                            <select name="origen_pedido" class="form-select form-select-sm origen-select" onchange="actualizarOrigenesDisponibles()">
                                 <option value="">-- Seleccionar --</option>
-                                {% for m in materiales %}
-                                <option value="{{ m.id }}" data-precio="{{ m.precio_venta|unlocalize }}">
-                                    {{ m.codigo }} - {{ m.nombre }}
-                                </option>
+                                {% for pc in pedidos_compra %}
+                                    <option value="{{ pc.id }}" 
+                                            data-materiales="{% for d in pc.detalles.all %}{{ d.material.id }},{% endfor %}">
+                                        {{ pc.numero_pedido }} - {{ pc.entidad_nombre|truncatechars:25 }} - Quedan: {{ pc.tn_disponibles|formato_es }} tn
+                                    </option>
                                 {% endfor %}
                             </select>
                         </div>
@@ -286,7 +290,7 @@ function actualizarOrigenesDisponibles() {
         if (s.value) seleccionados.push(s.value);
     });
 
-    // Detectar el primer material seleccionado en las líneas de materiales
+    // 🆕 Detectar el material seleccionado en la primera línea de materiales
     let materialSeleccionadoId = null;
     const selectMaterial = document.querySelector('select[name="material[]"]');
     if (selectMaterial && selectMaterial.value) {
@@ -307,7 +311,6 @@ function actualizarOrigenesDisponibles() {
                 const pedidoId = option.value;
                 const pedidoObj = pedidosCompraDisponibles.find(p => p.id == pedidoId);
                 if (pedidoObj && pedidoObj.materiales) {
-                    // Si el material seleccionado no está en el pedido, lo ocultamos
                     materialCoincide = pedidoObj.materiales.includes(parseInt(materialSeleccionadoId));
                 }
             }
@@ -323,6 +326,13 @@ function actualizarOrigenesDisponibles() {
         });
     });
 }
+
+// Escuchar cuando se cambia un material para volver a filtrar
+document.addEventListener('change', function(e) {
+    if (e.target.name === 'material[]') {
+        actualizarOrigenesDisponibles();
+    }
+});
 
 // Escuchar cuando se cambia un material para volver a filtrar
 document.addEventListener('change', function(e) {
