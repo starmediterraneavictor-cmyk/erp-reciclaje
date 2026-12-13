@@ -250,7 +250,7 @@ def editar_factura(request, factura_id):
             factura.notas = request.POST.get('notas', '')
             
             if request.FILES.get('archivo_factura'):
-                factura.archivo_factura = request.FILES.get('archivo_factura')
+                factura.archivo_justificante = request.FILES.get('archivo_factura')
 
             factura.save()
             
