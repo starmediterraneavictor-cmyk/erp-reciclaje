@@ -87,7 +87,7 @@
                 {% for detalle in pedido.detalles.all %}
                 <div class="row mb-2 material-row">
                     <div class="col-md-4">
-                        <select name="material[]" class="form-select form-select-sm" required>
+                        <select name="material[]" class="form-select form-select-sm material-select" required onchange="actualizarOrigenesDisponibles()">
                             <option value="">-- Seleccionar --</option>
                             {% for mat in materiales %}
                             <option value="{{ mat.id }}" {% if detalle.material.id == mat.id %}selected{% endif %}>{{ mat.nombre }}</option>
@@ -104,7 +104,7 @@
                         <input type="number" step="0.01" name="transporte[]" class="form-control form-control-sm" placeholder="Transporte €" value="{{ detalle.transporte|unlocalize }}">
                     </div>
                     <div class="col-md-2 text-end">
-                        <button type="button" class="btn btn-danger btn-sm w-100" onclick="this.closest('.material-row').remove()"><i class="bi bi-trash"></i></button>
+                        <button type="button" class="btn btn-danger btn-sm w-100" onclick="this.closest('.material-row').remove(); calcularTotales();"><i class="bi bi-trash"></i></button>
                     </div>
                 </div>
                 {% endfor %}
@@ -116,7 +116,7 @@
         </div>
     </div>
 
-        <!-- ORÍGENES DE COMPRA (Solo para VENTA_MAT) -->
+    <!-- ORÍGENES DE COMPRA (Solo para VENTA_MAT) -->
     <div class="card card-custom mb-4" id="bloque-origenes" style="display: none;">
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-center mb-3">
@@ -131,12 +131,11 @@
                 <div class="row mb-2 origen-row">
                     <div class="col-md-6">
                         <input type="hidden" name="origen_id_existente" value="{{ origen.id }}">
-                        <!-- 🆕 Mostramos el pedido actual como texto fijo para que no se pueda cambiar por error -->
                         <input type="text" class="form-control form-control-sm bg-light" value="{{ origen.pedido_compra.numero_pedido }} - {{ origen.pedido_compra.entidad_nombre }}" readonly>
                         <input type="hidden" name="origen_pedido_existente_{{ origen.id }}" value="{{ origen.pedido_compra.id }}">
                     </div>
                     <div class="col-md-4">
-                        <input type="number" step="0.01" name="origen_cantidad_existente_{{ origen.id }}" class="form-control form-control-sm origen-cantidad" value="{{ origen.cantidad_tn|unlocalize }}" required>
+                        <input type="number" step="0.01" name="origen_cantidad_existente_{{ origen.id }}" class="form-control form-control-sm origen-cant-input" value="{{ origen.cantidad_tn|unlocalize }}" required>
                     </div>
                     <div class="col-md-2 text-end">
                         <button type="button" class="btn btn-danger btn-sm w-100" onclick="this.closest('.origen-row').remove(); calcularTotales();"><i class="bi bi-trash"></i></button>
@@ -151,7 +150,7 @@
         </div>
     </div>
 
-    <!-- PESO REAL (Solo si no es PREVISION) -->
+    <!-- PESO REAL -->
     <div class="card card-custom mb-4" id="bloque-peso-real" style="display: none;">
         <div class="card-body">
             <h5 class="mb-3">⚖️ Peso real (Báscula)</h5>
@@ -183,7 +182,7 @@
 <template id="template-material">
     <div class="row mb-2 material-row">
         <div class="col-md-4">
-            <select name="material[]" class="form-select form-select-sm" required>
+            <select name="material[]" class="form-select form-select-sm material-select" required onchange="actualizarOrigenesDisponibles()">
                 <option value="">-- Seleccionar --</option>
                 {% for mat in materiales %}
                 <option value="{{ mat.id }}">{{ mat.nombre }}</option>
@@ -205,27 +204,35 @@
     </div>
 </template>
 
-<!-- Plantilla para nuevas filas de Origen -->
+<!-- Plantilla para nuevas filas de Origen (con el desplegable filtrado) -->
 <template id="template-origen">
-    <div class="row mb-2 origen-row">
+    <div class="row mb-2 origen-row-nuevo">
         <div class="col-md-6">
-            <select name="origen_pedido_nuevo" class="form-select form-select-sm" required>
-                <option value="">-- Seleccionar pedido --</option>
-                {% for pc in pedidos_compra %}
-                <option value="{{ pc.id }}">{{ pc.numero_pedido }} - {{ pc.entidad_nombre }}</option>
-                {% endfor %}
+            <select name="origen_pedido_nuevo" class="form-select form-select-sm origen-select-nuevo" required onchange="actualizarOrigenesDisponibles()">
+                <option value="">-- Seleccionar --</option>
             </select>
         </div>
         <div class="col-md-4">
-            <input type="number" step="0.01" name="origen_cantidad_nuevo" class="form-control form-control-sm" placeholder="Cant. (tn)" required>
+            <input type="number" step="0.01" name="origen_cantidad_nuevo" class="form-control form-control-sm origen-cant-input" placeholder="Cant. (tn)" required>
         </div>
         <div class="col-md-2 text-end">
-            <button type="button" class="btn btn-danger btn-sm w-100" onclick="this.closest('.origen-row').remove(); calcularTotales();"><i class="bi bi-trash"></i></button>
+            <button type="button" class="btn btn-danger btn-sm w-100" onclick="this.closest('.origen-row-nuevo').remove(); calcularTotales(); actualizarOrigenesDisponibles();"><i class="bi bi-trash"></i></button>
         </div>
     </div>
 </template>
 
 <script>
+// 🆕 ARRAY CON LOS PEDIDOS DE COMPRA Y SUS MATERIALES (Igual que en nuevo_pedido)
+const pedidosCompraDisponibles = [
+    {% for pc in pedidos_compra %}
+    { 
+        id: {{ pc.id }}, 
+        label: "{{ pc.numero_pedido }} - {{ pc.entidad_nombre|escapejs }} - Quedan: {{ pc.tn_disponibles|floatformat:2 }} tn",
+        materiales: [{% for d in pc.detalles.all %}{{ d.material.id }}{% if not forloop.last %},{% endif %}{% endfor %}]
+    },
+    {% endfor %}
+];
+
 document.addEventListener('DOMContentLoaded', function() {
     const selectTipo = document.getElementById('id_tipo');
     const selectEstado = document.getElementById('id_estado');
@@ -239,22 +246,20 @@ document.addEventListener('DOMContentLoaded', function() {
         const tipo = selectTipo.value;
         const estado = selectEstado.value;
 
-        // 1. Cliente o Proveedor
         if (tipo === 'VENTA_MAT') {
             selectCliente.classList.remove('d-none');
             selectCliente.disabled = false;
             selectProveedor.classList.add('d-none');
             selectProveedor.disabled = true;
-            bloqueOrigenes.style.display = 'block'; // Mostrar orígenes
+            bloqueOrigenes.style.display = 'block';
         } else {
             selectCliente.classList.add('d-none');
             selectCliente.disabled = true;
             selectProveedor.classList.remove('d-none');
             selectProveedor.disabled = false;
-            bloqueOrigenes.style.display = 'none'; // Ocultar orígenes
+            bloqueOrigenes.style.display = 'none';
         }
 
-        // 2. Aviso de Estado y Peso Real
         if (estado === 'PREVISION') {
             avisoEstado.className = 'alert alert-warning';
             avisoEstado.innerHTML = '<i class="bi bi-info-circle"></i> <strong>Estado PREVISIÓN:</strong> Este pedido NO afectará al inventario.';
@@ -275,10 +280,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
     selectTipo.addEventListener('change', actualizarFormulario);
     selectEstado.addEventListener('change', actualizarFormulario);
-    actualizarFormulario(); // Ejecutar al cargar
-
-    // Escuchar cambios en cantidades para recalcular totales
-    document.getElementById('form-pedido').addEventListener('input', calcularTotales);
+    actualizarFormulario();
+    
+    // Inicializar el filtro de orígenes
+    actualizarOrigenesDisponibles();
 });
 
 function agregarLinea() {
@@ -289,23 +294,83 @@ function agregarLinea() {
 
 function agregarOrigen() {
     const template = document.getElementById('template-origen').content.cloneNode(true);
+    const row = template.querySelector('.origen-row-nuevo');
+    
+    // Rellenar las opciones del desplegable nuevo
+    const select = row.querySelector('.origen-select-nuevo');
+    pedidosCompraDisponibles.forEach(pc => {
+        const opt = document.createElement('option');
+        opt.value = pc.id;
+        opt.textContent = pc.label;
+        select.appendChild(opt);
+    });
+
     document.getElementById('lista-origenes').appendChild(template);
+    actualizarOrigenesDisponibles();
+}
+
+// 🆕 LÓGICA DE FILTRADO POR MATERIAL Y DUPLICADOS
+function actualizarOrigenesDisponibles() {
+    const selects = document.querySelectorAll('.origen-select-nuevo');
+    const seleccionados = [];
+    
+    selects.forEach(s => {
+        if (s.value) seleccionados.push(s.value);
+    });
+
+    // Detectar el material seleccionado en la PRIMERA línea de materiales
+    let materialSeleccionadoId = null;
+    const selectMaterial = document.querySelector('select[name="material[]"]');
+    if (selectMaterial && selectMaterial.value) {
+        materialSeleccionadoId = selectMaterial.value;
+    }
+
+    selects.forEach(select => {
+        const valorActual = select.value;
+        Array.from(select.options).forEach(option => {
+            if (!option.value) return;
+            
+            // 1. Evitar duplicados
+            const estaEnOtro = seleccionados.includes(option.value) && option.value !== valorActual;
+            
+            // 2. Filtrar por material
+            let materialCoincide = true;
+            if (materialSeleccionadoId) {
+                const pedidoId = option.value;
+                const pedidoObj = pedidosCompraDisponibles.find(p => p.id == pedidoId);
+                if (pedidoObj && pedidoObj.materiales) {
+                    materialCoincide = pedidoObj.materiales.includes(parseInt(materialSeleccionadoId));
+                }
+            }
+
+            // Aplicar visibilidad
+            if (estaEnOtro || !materialCoincide) {
+                option.disabled = true;
+                option.style.display = 'none';
+            } else {
+                option.disabled = false;
+                option.style.display = '';
+            }
+        });
+    });
 }
 
 function calcularTotales() {
-    // Sumar cantidades de materiales
     let totalCant = 0;
     document.querySelectorAll('.material-row .cantidad-input').forEach(input => {
         totalCant += parseFloat(input.value) || 0;
     });
     document.getElementById('total-cantidad').textContent = totalCant.toFixed(2);
 
-    // Sumar cantidades de orígenes
     let totalOrig = 0;
-    document.querySelectorAll('.origen-row input[type="number"]').forEach(input => {
+    // Sumamos tanto los orígenes existentes como los nuevos
+    document.querySelectorAll('.origen-cant-input').forEach(input => {
         totalOrig += parseFloat(input.value) || 0;
     });
     document.getElementById('total-asignado').textContent = totalOrig.toFixed(2);
 }
+
+// Escuchar cambios en cantidades
+document.getElementById('form-pedido').addEventListener('input', calcularTotales);
 </script>
 {% endblock %}
