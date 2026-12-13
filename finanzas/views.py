@@ -260,6 +260,7 @@ def nueva_factura(request):
         'pedido_defecto': pedido_defecto,
         'categoria_defecto': categoria_defecto,
         'bloqueado': bloqueado,
+        'pedido_pre': pedido_pre,
     }
     return render(request, 'finanzas/nueva_factura.html', context)
 
