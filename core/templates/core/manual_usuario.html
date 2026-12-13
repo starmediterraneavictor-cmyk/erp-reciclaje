@@ -7,11 +7,11 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h2>📖 {% trans "Manual de Usuario - ERP Reciclaje" %}</h2>
-    <span class="badge bg-success fs-6">v2.1 - Edición Completa</span>
+    <span class="badge bg-success fs-6">v2.2 - Edición Actualizada</span>
 </div>
 
 <div class="alert alert-info shadow-sm">
-    <i class="bi bi-info-circle-fill"></i> <strong>Guía Definitiva:</strong> Este manual cubre todos los flujos del ERP, desde la creación de un pedido hasta la gestión de facturas agrupadas y el archivo para inspecciones.
+    <i class="bi bi-info-circle-fill"></i> <strong>Guía Definitiva:</strong> Este manual cubre todos los flujos del ERP, desde la creación de un pedido hasta la gestión de facturas agrupadas, pedidos negativos y el archivo para inspecciones.
 </div>
 
 <!-- ÍNDICE -->
@@ -32,7 +32,7 @@
             <div class="col-md-6">
                 <ol start="5" class="mb-0">
                     <li><a href="#modulo5" class="text-decoration-none">Módulo 5: Finanzas (Facturas, Cobros y Pagos)</a></li>
-                    <li><a href="#modulo6" class="text-decoration-none">Módulo 6: Casos Especiales (Facturas Agrupadas y Precios Negativos)</a></li>
+                    <li><a href="#modulo6" class="text-decoration-none">Módulo 6: Casos Especiales (Facturas Agrupadas y Pedidos Negativos)</a></li>
                     <li><a href="#modulo7" class="text-decoration-none">Módulo 7: Comisiones y Comerciales</a></li>
                     <li><a href="#modulo8" class="text-decoration-none">Módulo 8: Archivo Cronológico e Inspecciones</a></li>
                 </ol>
@@ -56,6 +56,9 @@
             <li><strong>Comercio de Materiales:</strong> Son los que te venden chatarra o materiales. Al seleccionar este tipo, aparecerán los campos de <strong>NIMA</strong> y <strong>Nº Gestor</strong>, obligatorios para la trazabilidad.</li>
             <li><strong>Suministros, Transporte, Servicios:</strong> Para gastos generales. No piden NIMA.</li>
         </ul>
+        <div class="alert alert-info mt-3">
+            <i class="bi bi-info-circle"></i> <strong>Novedad:</strong> Si un proveedor te paga a ti por gestionar un residuo (precio negativo), el sistema lo añadirá automáticamente a la lista de clientes para que puedas emitirle una factura de ingreso sin tener que crearlo dos veces.
+        </div>
     </div>
 </div>
 
@@ -89,9 +92,6 @@
             <li>Luego, en el bloque de <strong>Orígenes de compra</strong>, el desplegable solo te mostrará los pedidos de compra que contienen ese material.</li>
             <li>Asigna la cantidad y guarda.</li>
         </ol>
-        <div class="alert alert-info">
-            <i class="bi bi-info-circle"></i> <strong>Nuevo:</strong> En la lista de pedidos ahora verás indicadores visuales: <span class="badge bg-success">💰 Facturado</span> / <span class="badge bg-secondary">⏳ Sin Factura</span> y <span class="badge bg-info text-dark">🔗 Con Origen</span> / <span class="badge bg-danger">⚠️ Sin Origen</span>. Así sabrás de un vistazo qué pedidos están completos.
-        </div>
         
         <h6>3.3. Pedidos de Maquila</h6>
         <p>Son pedidos donde tú procesas material de un cliente. El sistema no te cobra el material, solo la mano de obra o el servicio.</p>
@@ -142,10 +142,11 @@
     </div>
     <div class="card-body">
         <h6>6.1. Facturas Agrupadas (Varios pedidos en una factura)</h6>
-        <p>Si un proveedor te pasa una sola factura por varios viajes, al crear la factura, marca con los <strong>checkboxes</strong> los pedidos que incluye. El sistema los asociará todos a esa factura y los pedidos pasarán a "Facturados".</p>
+        <p>Si un proveedor te pasa una sola factura por varios viajes, al crear o editar la factura, marca con los <strong>checkboxes</strong> los pedidos que incluye. El sistema los asociará todos a esa factura y los pedidos pasarán a "Facturados".</p>
         
         <h6>6.2. Compra de Material a Precio Negativo (Nos pagan por llevarlo)</h6>
-        <p>Si compras un residuo y el proveedor te paga a ti, pon el precio en negativo. Al generar la factura, cámbiala a <strong>Tipo: Ingreso</strong> y selecciona al proveedor como cliente. El sistema creará una Cuenta por Cobrar (ellos te deben a ti).</p>
+        <p>Si compras un residuo y el proveedor te paga a ti, pon el precio en negativo. Al generar la factura desde el pedido, el sistema detectará automáticamente que es un importe negativo, cambiará el tipo a <strong>Ingreso</strong> y lo asociará a una <strong>Cuenta por Cobrar</strong> (ellos te deben a ti).</p>
+        <p>Si el proveedor no existía como cliente, el sistema lo creará automáticamente para que puedas emitirle la factura.</p>
     </div>
 </div>
 
