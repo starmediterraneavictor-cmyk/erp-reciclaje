@@ -252,39 +252,12 @@ window.addEventListener('load', function() {
         const listaPedidos = document.getElementById('lista-pedidos');
         if (!listaPedidos) return;
 
-        const tipo = selectTipo ? selectTipo.value : '';
-        const categoria = selectCategoria ? selectCategoria.value : '';
-        const proveedorId = selectProveedor ? selectProveedor.value : '';
-        const clienteId = selectCliente ? selectCliente.value : '';
-
         const items = listaPedidos.querySelectorAll('.pedido-item');
 
         items.forEach(item => {
-            const itemProveedor = item.getAttribute('data-proveedor');
-            const itemCliente = item.getAttribute('data-cliente');
-            const itemTipo = item.getAttribute('data-tipo');
-
-            let mostrar = true;
-
-            // Filtro por tipo (Gasto vs Ingreso)
-            // 🆕 Permitimos que los pedidos de compra se muestren en ingresos si el total es negativo
-            if (tipo === 'INGRESO' && itemTipo !== 'VENTA_MAT') mostrar = false;
-            if (tipo === 'INGRESO' && itemTipo === 'COMPRA_MAT') mostrar = true; // 🆕 Forzamos a mostrar los de compra
-
-            // Filtro por Proveedor/Cliente
-            if (tipo === 'GASTO' && proveedorId && itemProveedor !== proveedorId) mostrar = false;
-            if (tipo === 'INGRESO' && clienteId && itemCliente !== clienteId) mostrar = false;
-
-            // Excepción Transporte
-            if (categoria === 'TRANSPORTE' && tipo === 'GASTO') mostrar = true;
-
-            if (mostrar) {
-                item.classList.remove('d-none');
-            } else {
-                item.classList.add('d-none');
-                const checkbox = item.querySelector('input[type="checkbox"]');
-                if (checkbox) checkbox.checked = false;
-            }
+            // 🆕 Simplemente mostramos todos los pedidos que la vista nos ha enviado.
+            // Si venimos de un pedido en concreto, la vista solo nos habrá enviado ese.
+            item.classList.remove('d-none');
         });
     }
 
