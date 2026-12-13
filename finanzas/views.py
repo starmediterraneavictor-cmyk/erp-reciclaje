@@ -308,15 +308,9 @@ def editar_factura(request, factura_id):
     # GET: cargar datos para el formulario
     # ============================================
     
-    # 🆕 BUSCAMOS TODOS LOS PEDIDOS POSIBLES para que puedas marcar cualquiera.
-    # No filtramos por cliente/proveedor para que no desaparezcan.
-    pedidos_disponibles = Pedido.objects.all()
-
-    # Añadimos los pedidos que ya están asociados a la factura para que no se pierdan
-    if factura.pk:
-        pedidos_disponibles = (pedidos_disponibles | factura.pedidos.all()).distinct()
-
-    pedidos_disponibles = pedidos_disponibles.order_by('-fecha')
+    # 🆕 Cargamos TODOS los pedidos del sistema.
+    # El usuario usará el buscador para encontrar el que quiera marcar.
+    pedidos_disponibles = Pedido.objects.all().order_by('-fecha')
 
     # 🆕 FILTRO DE CLIENTES POR TIPO SEGÚN CATEGORÍA
     if factura.categoria in ['RENTA_PARKING', 'ALQUILER', 'SERVICIOS_PROFESIONALES', 'SUMINISTROS', 'IMPUESTOS', 'MANTENIMIENTO', 'ATENCION_COMERCIAL']:
