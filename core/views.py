@@ -1,15 +1,14 @@
 from django.shortcuts import render
-from django.db.models import Sum, Count
+from django.db.models import Sum, Count, Q
 from datetime import datetime
 from decimal import Decimal
+from django.utils import timezone
+from django.contrib.auth.decorators import login_required
 
-from pedidos.models import Pedido, DetallePedido, recalcular_stock_material
+from pedidos.models import Pedido, DetallePedido
 from finanzas.models import Factura
 from clientes.models import Cliente
 from inventario.models import Material, Inventario
-from django.contrib.auth.decorators import login_required
-from django.db.models import Q
-from django.utils import timezone
 
 
 @login_required
@@ -45,18 +44,22 @@ def dashboard(request):
     stock_total_prevision = Decimal('0')
     materiales_con_stock = []
 
-    # 🆕 Optimizamos la consulta de materiales
-    for mat in Material.objects.select_related('tipo').all():
-        # 🆕 Usamos la función unificada para el stock real
-        stock_real = recalcular_stock_material(mat)
-        
-        # 🆕 Calculamos la previsión por separado
-        detalles_prevision = DetallePedido.objects.filter(
-            material=mat,
-            pedido__tipo__in=['COMPRA_MAT', 'MAQUILA'],
-            pedido__estado='PREVISION'
-        )
-        stock_prev = sum(d.cantidad for d in detalles_prevision)
+    # 1. Calculamos el stock real de una vez (usando la tabla Inventario)
+    inventarios = Inventario.objects.select_related('material', 'material__tipo').all()
+    
+    # 2. Calculamos la previsión de una vez (agrupando por material)
+    previsiones = DetallePedido.objects.filter(
+        pedido__tipo__in=['COMPRA_MAT', 'MAQUILA'],
+        pedido__estado='PREVISION'
+    ).values('material').annotate(total=Sum('cantidad'))
+
+    # Creamos un diccionario para buscar la previsión rápido: {id_material: cantidad}
+    dict_prevision = {p['material']: p['total'] for p in previsiones}
+
+    for inv in inventarios:
+        mat = inv.material
+        stock_real = inv.cantidad
+        stock_prev = dict_prevision.get(mat.id, Decimal('0'))
 
         if stock_real > 0 or stock_prev > 0:
             stock_total_real += stock_real
@@ -75,27 +78,26 @@ def dashboard(request):
     # ============================================
     # DEMANDA NACIONAL / INTERNACIONAL (por país)
     # ============================================
-    paises = (
-        Cliente.objects
-        .exclude(pais__isnull=True)
-        .exclude(pais='')
-        .values('pais')
-        .annotate(total=Count('id'))
-        .order_by('-total')[:3]
-    )
+    # Agrupamos los pedidos por el país del cliente en una sola consulta
+    demanda_raw = Pedido.objects.filter(
+        tipo='VENTA_MAT',
+        cliente__pais__isnull=False
+    ).exclude(
+        cliente__pais=''
+    ).values('cliente__pais').annotate(
+        pedidos=Count('id')
+    ).order_by('-pedidos')[:3]
 
     demanda = []
-    for p in paises:
-        pedidos_pais = Pedido.objects.filter(
-            cliente__pais=p['pais'],
-            tipo='VENTA_MAT',
-        ).count()
+    for d in demanda_raw:
         demanda.append({
-            'pais': p['pais'],
-            'pedidos': pedidos_pais,
+            'pais': d['cliente__pais'],
+            'pedidos': d['pedidos'],
         })
 
-    # 🆕 ALERTA DE FACTURAS RECURRENTES
+    # ============================================
+    # ALERTA DE FACTURAS RECURRENTES
+    # ============================================
     fecha_hoy = timezone.now().date()
     mes_actual = fecha_hoy.month
     year_actual = fecha_hoy.year
@@ -107,8 +109,6 @@ def dashboard(request):
         fecha__year=year_actual
     ).exclude(estado_pago='ANULADO')
     
-    # Si estamos a final de mes (día 25 en adelante) o principios del siguiente y no hay facturas, alertamos
-    dias_restantes = 30 - fecha_hoy.day # Aproximado
     alerta_recurrentes = False
     if (fecha_hoy.day >= 25 or fecha_hoy.day <= 5) and not facturas_recurrentes_mes.exists():
         alerta_recurrentes = True
@@ -130,7 +130,6 @@ def dashboard(request):
         'stock_total_prevision': float(stock_total_prevision),
         'materiales': materiales_con_stock,
         'demanda': demanda,
-        # 🆕 Añadidas aquí dentro
         'alerta_recurrentes': alerta_recurrentes,
         'mes_recurrente': fecha_hoy.strftime('%B %Y'),
     }
