@@ -187,14 +187,27 @@ def nueva_factura(request):
     if pedido_pre:
         bloqueado = True
         if pedido_pre.tipo == 'COMPRA_MAT' or pedido_pre.tipo == 'MAQUILA':
-            # 🆕 Si el pedido de compra tiene un total negativo, significa que nos PAGAN por el material.
-            # Por lo tanto, la factura debe ser un INGRESO (Cuenta por Cobrar), no un GASTO.
             if pedido_pre.total_importe < 0:
                 tipo_defecto = 'INGRESO'
-                # Como es un ingreso, el "proveedor" actúa como cliente para la factura
-                cliente_defecto = pedido_pre.proveedor 
                 proveedor_defecto = None
                 categoria_defecto = pedido_pre.proveedor.tipo if pedido_pre.proveedor else 'OTROS'
+                
+                # 🆕 MAGIA: Si el proveedor no está en la tabla de Clientes, lo creamos automáticamente
+                if pedido_pre.proveedor:
+                    cliente_auto, created = Cliente.objects.get_or_create(
+                        nombre=pedido_pre.proveedor.nombre,
+                        defaults={
+                            'nif': pedido_pre.proveedor.nif,
+                            'pais': pedido_pre.proveedor.pais,
+                            'direccion': pedido_pre.proveedor.direccion,
+                            'email': pedido_pre.proveedor.email,
+                            'telefono': pedido_pre.proveedor.telefono,
+                            'tipo': 'RECICLAJE', # Lo ponemos como reciclaje para que salga
+                            'codigo_nima': pedido_pre.proveedor.codigo_nima,
+                            'numero_gestor': pedido_pre.proveedor.numero_gestor,
+                        }
+                    )
+                    cliente_defecto = cliente_auto
             else:
                 tipo_defecto = 'GASTO'
                 proveedor_defecto = pedido_pre.proveedor
@@ -210,7 +223,7 @@ def nueva_factura(request):
     # para poder agrupar varios pedidos en una misma factura.
     pedidos_disponibles = Pedido.objects.all().distinct().order_by('-fecha')
 
-    # 🆕 CLIENTES: Si es gasto, no mostramos el desplegable, pero lo cargamos por si acaso
+    # 🆕 CLIENTES: Cargamos TODOS los clientes
     clientes_disponibles = Cliente.objects.all().order_by('nombre')
 
     context = {
