@@ -116,7 +116,7 @@
         </div>
     </div>
 
-    <!-- ORÍGENES DE COMPRA (Solo para VENTA_MAT) -->
+        <!-- ORÍGENES DE COMPRA (Solo para VENTA_MAT) -->
     <div class="card card-custom mb-4" id="bloque-origenes" style="display: none;">
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-center mb-3">
@@ -131,18 +131,15 @@
                 <div class="row mb-2 origen-row">
                     <div class="col-md-6">
                         <input type="hidden" name="origen_id_existente" value="{{ origen.id }}">
-                        <select name="origen_pedido_existente_{{ origen.id }}" class="form-select form-select-sm" required>
-                            <option value="">-- Seleccionar pedido --</option>
-                            {% for pc in pedidos_compra %}
-                            <option value="{{ pc.id }}" {% if origen.pedido_compra.id == pc.id %}selected{% endif %}>{{ pc.numero_pedido }} - {{ pc.entidad_nombre }}</option>
-                            {% endfor %}
-                        </select>
+                        <!-- 🆕 Mostramos el pedido actual como texto fijo para que no se pueda cambiar por error -->
+                        <input type="text" class="form-control form-control-sm bg-light" value="{{ origen.pedido_compra.numero_pedido }} - {{ origen.pedido_compra.entidad_nombre }}" readonly>
+                        <input type="hidden" name="origen_pedido_existente_{{ origen.id }}" value="{{ origen.pedido_compra.id }}">
                     </div>
                     <div class="col-md-4">
-                        <input type="number" step="0.01" name="origen_cantidad_existente_{{ origen.id }}" class="form-control form-control-sm" value="{{ origen.cantidad_tn|unlocalize }}" required>
+                        <input type="number" step="0.01" name="origen_cantidad_existente_{{ origen.id }}" class="form-control form-control-sm origen-cantidad" value="{{ origen.cantidad_tn|unlocalize }}" required>
                     </div>
                     <div class="col-md-2 text-end">
-                        <button type="button" class="btn btn-danger btn-sm w-100" onclick="this.closest('.origen-row').remove()"><i class="bi bi-trash"></i></button>
+                        <button type="button" class="btn btn-danger btn-sm w-100" onclick="this.closest('.origen-row').remove(); calcularTotales();"><i class="bi bi-trash"></i></button>
                     </div>
                 </div>
                 {% endfor %}
