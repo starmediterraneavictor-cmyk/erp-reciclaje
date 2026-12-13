@@ -260,7 +260,8 @@ window.addEventListener('load', function() {
             let mostrar = true;
 
             // Filtro por tipo (Gasto vs Ingreso)
-            if (tipo === 'INGRESO' && itemTipo !== 'VENTA_MAT') mostrar = false;
+            // 🆕 Permitimos que los pedidos de COMPRA_MAT se muestren en INGRESO (para los negativos)
+            if (tipo === 'INGRESO' && itemTipo !== 'VENTA_MAT' && itemTipo !== 'COMPRA_MAT') mostrar = false;
             if (tipo === 'GASTO' && itemTipo === 'VENTA_MAT') mostrar = false;
 
             // Filtro por Proveedor/Cliente
