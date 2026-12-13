@@ -134,25 +134,17 @@ def lista_facturas(request):
 @login_required
 def nueva_factura(request):
     """Formulario para crear una nueva factura"""
-    # 🆕 Buscamos el pedido_id en la URL (GET) o en el formulario (POST)
-    pedido_id = request.GET.get('pedido_id') or request.POST.get('pedido_id')
-    
-    # 🆕 Si no viene en la URL, intentamos buscarlo en la sesión (por si el usuario navegó)
-    if not pedido_id and request.session.get('pedido_id_actual'):
-        pedido_id = request.session.get('pedido_id_actual')
+    # 🆕 Capturamos el ID del pedido. Buscamos en GET primero, si no, en POST.
+    pedido_id = request.GET.get('pedido_id')
+    if not pedido_id:
+        pedido_id = request.POST.get('pedido_id')
 
     pedido_pre = None
     if pedido_id:
         try:
             pedido_pre = Pedido.objects.get(id=pedido_id)
-            # Guardamos el id en la sesión para la próxima vez
-            request.session['pedido_id_actual'] = pedido_id
         except Pedido.DoesNotExist:
             pass
-
-    # 🆕 Limpiamos la sesión si el usuario cancela o guarda
-    if request.method == 'POST' and request.POST.get('cancelar'):
-        request.session.pop('pedido_id_actual', None)
 
     if request.method == 'POST':
         try:
@@ -172,8 +164,8 @@ def nueva_factura(request):
                 base=request.POST.get('base', 0),
                 iva_porcentaje=request.POST.get('iva_porcentaje', 21),
                 iva_manual=request.POST.get('iva_manual', 0),
-                iva=request.POST.get('iva_manual', 0) or 0, # 🆕 Pasamos el IVA manual al campo iva
-                total=0, # Se calculará en el save()
+                iva=request.POST.get('iva_manual', 0) or 0,
+                total=0,
                 estado_pago=request.POST.get('estado_pago', 'PENDIENTE'),
                 notas=request.POST.get('notas', ''),
                 archivo_justificante=request.FILES.get('archivo_factura') or None,
@@ -207,7 +199,6 @@ def nueva_factura(request):
                 proveedor_defecto = None
                 categoria_defecto = pedido_pre.proveedor.tipo if pedido_pre.proveedor else 'OTROS'
                 
-                # 🆕 MAGIA: Si el proveedor no está en la tabla de Clientes, lo creamos automáticamente
                 if pedido_pre.proveedor:
                     cliente_auto, created = Cliente.objects.get_or_create(
                         nombre=pedido_pre.proveedor.nombre,
@@ -217,7 +208,7 @@ def nueva_factura(request):
                             'direccion': pedido_pre.proveedor.direccion,
                             'email': pedido_pre.proveedor.email,
                             'telefono': pedido_pre.proveedor.telefono,
-                            'tipo': 'RECICLAJE', # Lo ponemos como reciclaje para que salga
+                            'tipo': 'RECICLAJE',
                             'codigo_nima': pedido_pre.proveedor.codigo_nima,
                             'numero_gestor': pedido_pre.proveedor.numero_gestor,
                         }
@@ -234,14 +225,11 @@ def nueva_factura(request):
         pedido_defecto = pedido_pre
 
     # 🆕 CARGAMOS LOS PEDIDOS.
-    # Si venimos de un pedido, lo buscamos directamente por su ID.
     if pedido_id:
         pedidos_disponibles = Pedido.objects.filter(id=pedido_id)
     else:
-        # Si no, cargamos todos (útil si quieres asociar varios manualmente)
-        pedidos_disponibles = Pedido.objects.all().distinct().order_by('-fecha')
+        pedidos_disponibles = Pedido.objects.all().order_by('-fecha')
 
-    # 🆕 CLIENTES: Cargamos TODOS los clientes
     clientes_disponibles = Cliente.objects.all().order_by('nombre')
 
     context = {
@@ -260,7 +248,6 @@ def nueva_factura(request):
         'pedido_defecto': pedido_defecto,
         'categoria_defecto': categoria_defecto,
         'bloqueado': bloqueado,
-        'pedido_pre': pedido_pre,
     }
     return render(request, 'finanzas/nueva_factura.html', context)
 
@@ -321,15 +308,11 @@ def editar_factura(request, factura_id):
     # GET: cargar datos para el formulario
     # ============================================
     
-    # 🆕 BUSCAMOS TODOS LOS PEDIDOS DEL CLIENTE O PROVEEDOR
-    if factura.tipo == 'INGRESO' and factura.cliente:
-        pedidos_disponibles = Pedido.objects.filter(cliente=factura.cliente)
-    elif factura.tipo == 'GASTO' and factura.proveedor:
-        pedidos_disponibles = Pedido.objects.filter(proveedor=factura.proveedor)
-    else:
-        pedidos_disponibles = Pedido.objects.none()
+    # 🆕 BUSCAMOS TODOS LOS PEDIDOS POSIBLES para que puedas marcar cualquiera.
+    # No filtramos por cliente/proveedor para que no desaparezcan.
+    pedidos_disponibles = Pedido.objects.all()
 
-    # Añadimos los pedidos que ya están asociados a la factura
+    # Añadimos los pedidos que ya están asociados a la factura para que no se pierdan
     if factura.pk:
         pedidos_disponibles = (pedidos_disponibles | factura.pedidos.all()).distinct()
 
