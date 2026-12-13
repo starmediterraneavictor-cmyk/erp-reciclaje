@@ -44,7 +44,7 @@
         <div class="kpi-card kpi-beneficio">
             <h6>📊 Beneficio</h6>
             <h3>{{ beneficio|formato_es }} €</h3>
-            <small class="text-muted">(-{{ total_comisiones|formato_es }} € comisiones)</small>
+            <small class="text-muted">(Incluye comisiones)</small>
         </div>
     </div>
     <div class="col-md-3">
@@ -344,34 +344,42 @@
 
 {% block scripts %}
 <script>
+    // ============================================
+    // 1. GRÁFICO DE EVOLUCIÓN MENSUAL
+    // ============================================
     const evolucionData = [
         {% for e in evolucion %}
-        { etiqueta: "{{ e.etiqueta }}", ingresos: {{ e.ingresos|unlocalize }}, gastos: {{ e.gastos|unlocalize }}, beneficio: {{ e.beneficio|unlocalize }} },
+        { etiqueta: "{{ e.etiqueta }}", ingresos: {{ e.ingresos|unlocalize }}, gastos: {{ e.gastos|unlocalize }}, comisiones: {{ e.comisiones|default:0|unlocalize }}, beneficio: {{ e.beneficio|unlocalize }} },
         {% endfor %}
     ];
 
-    new Chart(document.getElementById('graficoEvolucion').getContext('2d'), {
-        type: 'line',
-        data: {
-            labels: evolucionData.map(e => e.etiqueta),
-            datasets: [
-                { label: 'Ingresos', data: evolucionData.map(e => e.ingresos),
-                  borderColor: '#2d6a4f', backgroundColor: 'rgba(45, 106, 79, 0.1)', tension: 0.3, fill: true },
-                { label: 'Gastos', data: evolucionData.map(e => e.gastos),
-                  borderColor: '#dc3545', backgroundColor: 'rgba(220, 53, 69, 0.1)', tension: 0.3, fill: true },
-                { label: 'Beneficio', data: evolucionData.map(e => e.beneficio),
-                  borderColor: '#ffc107', backgroundColor: 'rgba(255, 193, 7, 0.1)', tension: 0.3, fill: true }
-            ]
-        },
-        options: {
-            responsive: true,
-            plugins: { legend: { position: 'top' } },
-            scales: { y: { beginAtZero: true } }
-        }
-    });
+    const canvasEvolucion = document.getElementById('graficoEvolucion');
+    if (canvasEvolucion && evolucionData.length > 0) {
+        new Chart(canvasEvolucion.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: evolucionData.map(e => e.etiqueta),
+                datasets: [
+                    { label: 'Ingresos', data: evolucionData.map(e => e.ingresos),
+                      borderColor: '#2d6a4f', backgroundColor: 'rgba(45, 106, 79, 0.1)', tension: 0.3, fill: true },
+                    { label: 'Gastos', data: evolucionData.map(e => e.gastos),
+                      borderColor: '#dc3545', backgroundColor: 'rgba(220, 53, 69, 0.1)', tension: 0.3, fill: true },
+                    { label: 'Comisiones', data: evolucionData.map(e => e.comisiones),
+                      borderColor: '#6c757d', backgroundColor: 'rgba(108, 117, 125, 0.1)', tension: 0.3, fill: true },
+                    { label: 'Beneficio', data: evolucionData.map(e => e.beneficio),
+                      borderColor: '#ffc107', backgroundColor: 'rgba(255, 193, 7, 0.1)', tension: 0.3, fill: true }
+                ]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { position: 'top' } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    }
 
     // ============================================
-    // GRÁFICO: €/TN POR MATERIAL
+    // 2. GRÁFICO: €/TN POR MATERIAL
     // ============================================
     const materialesTnData = [
         {% for m in analisis_por_material %}
@@ -386,21 +394,6 @@
 
     const canvasTn = document.getElementById('graficoMaterialesTn');
     if (canvasTn && materialesTnData.length > 0) {
-        new Chart(document.getElementById('graficoEvolucion').getContext('2d'), {
-        type: 'line',
-        data: {
-            labels: evolucionData.map(e => e.etiqueta),
-            datasets: [
-                { label: 'Ingresos', data: evolucionData.map(e => e.ingresos),
-                borderColor: '#2d6a4f', backgroundColor: 'rgba(45, 106, 79, 0.1)', tension: 0.3, fill: true },
-                { label: 'Gastos', data: evolucionData.map(e => e.gastos),
-                borderColor: '#dc3545', backgroundColor: 'rgba(220, 53, 69, 0.1)', tension: 0.3, fill: true },
-                { label: 'Comisiones', data: evolucionData.map(e => e.comisiones),
-                borderColor: '#6c757d', backgroundColor: 'rgba(108, 117, 125, 0.1)', tension: 0.3, fill: true },
-                { label: 'Beneficio', data: evolucionData.map(e => e.beneficio),
-                borderColor: '#ffc107', backgroundColor: 'rgba(255, 193, 7, 0.1)', tension: 0.3, fill: true }
-            ]
-        },
         new Chart(canvasTn.getContext('2d'), {
             type: 'bar',
             data: {
@@ -433,19 +426,10 @@
                 responsive: true,
                 plugins: {
                     legend: { position: 'top' },
-                    title: {
-                        display: true,
-                        text: 'Comparativa €/TN por material'
-                    }
+                    title: { display: true, text: 'Comparativa €/TN por material' }
                 },
                 scales: {
-                    y: {
-                        beginAtZero: true,
-                        title: {
-                            display: true,
-                            text: '€/TN'
-                        }
-                    }
+                    y: { beginAtZero: true, title: { display: true, text: '€/TN' } }
                 }
             }
         });

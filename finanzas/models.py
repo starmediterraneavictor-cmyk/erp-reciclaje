@@ -433,3 +433,41 @@ class CobroCuentaPorCobrar(models.Model):
         verbose_name = "Cobro de cuenta por cobrar"
         verbose_name_plural = "Cobros de cuentas por cobrar"
         ordering = ['-fecha']
+
+# ============================================
+# SEÑALES PARA RECALCULAR PAGOS Y COBROS AL BORRAR
+# ============================================
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
+
+@receiver(post_delete, sender=PagoCuentaPorPagar)
+def recalcular_pago_al_borrar(sender, instance, **kwargs):
+    cuenta = instance.cuenta
+    total_pagado = sum((p.importe for p in cuenta.pagos.all()), Decimal('0'))
+    cuenta.importe_pagado = total_pagado
+    
+    if total_pagado >= cuenta.importe_total:
+        cuenta.estado = 'PAGADO'
+    elif total_pagado > 0:
+        cuenta.estado = 'PARCIAL'
+    else:
+        cuenta.estado = 'PENDIENTE'
+        cuenta.fecha_pago = None
+        
+    cuenta.save()
+
+@receiver(post_delete, sender=CobroCuentaPorCobrar)
+def recalcular_cobro_al_borrar(sender, instance, **kwargs):
+    cuenta = instance.cuenta
+    total_cobrado = sum((c.importe for c in cuenta.cobros.all()), Decimal('0'))
+    cuenta.importe_cobrado = total_cobrado
+    
+    if total_cobrado >= cuenta.importe_total:
+        cuenta.estado = 'COBRADO'
+    elif total_cobrado > 0:
+        cuenta.estado = 'PARCIAL'
+    else:
+        cuenta.estado = 'PENDIENTE'
+        cuenta.fecha_cobro = None
+        
+    cuenta.save()
