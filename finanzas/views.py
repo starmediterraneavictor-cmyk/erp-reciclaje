@@ -134,17 +134,25 @@ def lista_facturas(request):
 @login_required
 def nueva_factura(request):
     """Formulario para crear una nueva factura"""
-    # 🆕 Capturamos el ID del pedido. Buscamos en GET primero, si no, en POST.
-    pedido_id = request.GET.get('pedido_id')
-    if not pedido_id:
-        pedido_id = request.POST.get('pedido_id')
+    # 🆕 Buscamos el pedido_id en la URL (GET) o en el formulario (POST)
+    pedido_id = request.GET.get('pedido_id') or request.POST.get('pedido_id')
+    
+    # 🆕 Si no viene en la URL, intentamos buscarlo en la sesión (por si el usuario navegó)
+    if not pedido_id and request.session.get('pedido_id_actual'):
+        pedido_id = request.session.get('pedido_id_actual')
 
     pedido_pre = None
     if pedido_id:
         try:
             pedido_pre = Pedido.objects.get(id=pedido_id)
+            # Guardamos el id en la sesión para la próxima vez
+            request.session['pedido_id_actual'] = pedido_id
         except Pedido.DoesNotExist:
             pass
+
+    # 🆕 Limpiamos la sesión si el usuario cancela o guarda
+    if request.method == 'POST' and request.POST.get('cancelar'):
+        request.session.pop('pedido_id_actual', None)
 
     if request.method == 'POST':
         try:
