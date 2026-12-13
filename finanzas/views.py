@@ -276,21 +276,24 @@ def editar_factura(request, factura_id):
         except Exception as e:
             messages.error(request, f'❌ Error: {str(e)}')
 
-
-    # 🆕 FILTRO INTELIGENTE: Si es servicio, no mostramos pedidos
-    if factura.categoria in ['RENTA_PARKING', 'ALQUILER', 'SERVICIOS_PROFESIONALES', 'SUMINISTROS', 'IMPUESTOS', 'MANTENIMIENTO', 'ATENCION_COMERCIAL']:
-        pedidos_disponibles = Pedido.objects.none()
+    # ============================================
+    # GET: cargar datos para el formulario
+    # ============================================
+    
+    # 🆕 BUSCAMOS TODOS LOS PEDIDOS DEL CLIENTE O PROVEEDOR (para que puedas marcar varios)
+    if factura.tipo == 'INGRESO' and factura.cliente:
+        pedidos_disponibles = Pedido.objects.filter(cliente=factura.cliente)
+    elif factura.tipo == 'GASTO' and factura.proveedor:
+        pedidos_disponibles = Pedido.objects.filter(proveedor=factura.proveedor)
     else:
-        # Mostramos solo los pedidos del proveedor de esta factura
-        if factura.tipo == 'GASTO' and factura.proveedor:
-            pedidos_disponibles = Pedido.objects.filter(
-                Q(proveedor=factura.proveedor) & 
-                (Q(facturas__isnull=True) | Q(id__in=factura.pedidos.all()))
-            ).distinct().order_by('-fecha')
-        else:
-            pedidos_disponibles = Pedido.objects.filter(
-                Q(facturas__isnull=True) | Q(id__in=factura.pedidos.all())
-            ).distinct().order_by('-fecha')[:200]
+        # Si no hay cliente/proveedor (raro), mostramos los que ya están asociados
+        pedidos_disponibles = Pedido.objects.none()
+
+    # Añadimos los pedidos que ya están asociados a la factura (por si acaso el cliente cambió)
+    if factura.pk:
+        pedidos_disponibles = (pedidos_disponibles | factura.pedidos.all()).distinct()
+
+    pedidos_disponibles = pedidos_disponibles.order_by('-fecha')
 
     # 🆕 FILTRO DE CLIENTES POR TIPO SEGÚN CATEGORÍA
     if factura.categoria in ['RENTA_PARKING', 'ALQUILER', 'SERVICIOS_PROFESIONALES', 'SUMINISTROS', 'IMPUESTOS', 'MANTENIMIENTO', 'ATENCION_COMERCIAL']:
