@@ -134,7 +134,9 @@ def lista_facturas(request):
 @login_required
 def nueva_factura(request):
     """Formulario para crear una nueva factura"""
-    pedido_id = request.GET.get('pedido_id')
+    # 🆕 Leemos el pedido_id de la URL (GET) o del POST (por si acaso)
+    pedido_id = request.GET.get('pedido_id') or request.POST.get('pedido_id')
+    
     pedido_pre = None
     if pedido_id:
         pedido_pre = get_object_or_404(Pedido, id=pedido_id)

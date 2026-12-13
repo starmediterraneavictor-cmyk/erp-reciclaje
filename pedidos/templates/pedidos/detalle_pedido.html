@@ -24,10 +24,10 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h2>📋 Pedido {{ pedido.numero_pedido }}</h2>
     <div class="d-flex gap-2">
-        {# Factura: solo para pedidos de venta #}
-        {% if pedido.tipo == 'VENTA_MAT' %}
+        {# Factura: para ventas o compras negativas #}
+        {% if pedido.tipo == 'VENTA_MAT' or pedido.total_importe < 0 %}
             {% if not factura_existente %}
-            <a href="{% url 'generar_factura_desde_pedido' pedido.id %}" class="btn btn-success">
+            <a href="{% url 'nueva_factura' %}?pedido_id={{ pedido.id }}" class="btn btn-success">
                 <i class="bi bi-file-earmark-text"></i> 📄 Generar Factura
             </a>
             {% else %}
