@@ -524,19 +524,19 @@ def editar_pedido(request, pedido_id):
                             f"Faltan {total_venta - total_origenes} tn por asignar."
                         )
 
-                # 7. Sincronizar la factura
+                # 7. Sincronizar la factura y sus cuentas asociadas
                 factura_asociada = pedido.facturas.first()
                 if factura_asociada:
+                    # 🆕 1. Actualizamos la base de la factura con el total actual del pedido
                     factura_asociada.base = pedido.total_importe
-                    if factura_asociada.categoria == 'COMERCIO_MATERIALES':
-                        factura_asociada.iva = Decimal('0')
-                        factura_asociada.total = pedido.total_importe
-                    else:
-                        iva_pct = factura_asociada.iva_porcentaje or Decimal('0')
-                        factura_asociada.iva = pedido.total_importe * (iva_pct / Decimal('100'))
-                        factura_asociada.total = pedido.total_importe + factura_asociada.iva
+                    
+                    # 🆕 2. Recalculamos el IVA y el TOTAL. 
+                    # (El modelo Factura.save() se encargará de hacer el cálculo exacto según si hay IVA manual o porcentaje)
+                    
+                    # 3. Guardamos la factura. Al llamar a save(), el modelo recalcula automáticamente el IVA y el total.
                     factura_asociada.save()
 
+                    # 🆕 4. Sincronizamos las cuentas por pagar o cobrar para que el saldo no se descuadre
                     CuentaPorCobrar.objects.filter(numero_factura=factura_asociada.numero_factura).update(importe_total=factura_asociada.total)
                     CuentaPorPagar.objects.filter(numero_factura=factura_asociada.numero_factura).update(importe_total=factura_asociada.total)
 
