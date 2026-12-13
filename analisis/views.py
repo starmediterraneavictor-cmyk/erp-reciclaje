@@ -93,7 +93,8 @@ def dashboard_analisis(request):
 
     # --- Totales ---
     total_ingresos = ingresos_facturas + ingresos_cuentas
-    total_gastos = gastos_facturas + gastos_cuentas
+    gastos_totales_sin_comisiones = gastos_facturas + gastos_cuentas
+    total_gastos = gastos_totales_sin_comisiones + total_comisiones
 
     # 🆕 Beneficio = Ingresos - Gastos - Comisiones
     beneficio = total_ingresos - total_gastos - total_comisiones
@@ -101,19 +102,20 @@ def dashboard_analisis(request):
 
     # --- Desglose de gastos por categoría ---
     categorias_gastos = defaultdict(Decimal)
-    
-    # 🆕 Solo sumamos facturas de gasto que NO estén anuladas
+
     for f in facturas_rango.filter(tipo='GASTO').exclude(estado_pago='ANULADO'):
         categorias_gastos[f.get_categoria_display()] += f.total
-        
-    
+
+    # 🆕 Añadimos las comisiones como una categoría más
+    if total_comisiones > 0:
+        categorias_gastos['Comisiones comerciales'] += total_comisiones
 
     desglose_categorias = [
         {'categoria': cat, 'importe': imp}
         for cat, imp in sorted(categorias_gastos.items(), key=lambda x: x[1], reverse=True)
     ]
 
-    # --- Evolución mensual (últimos 6 meses) ---
+# --- Evolución mensual (últimos 6 meses) ---
     evolucion = []
     for i in range(6):
         mes = mes_actual - i
@@ -142,14 +144,24 @@ def dashboard_analisis(request):
             ) if not c.tiene_factura), Decimal('0')
         )
 
+        # 🆕 COMISIONES DEL MES
+        comisiones_mes = sum(
+            (c.importe_comision for c in Comision.objects.filter(
+                pedido__fecha__date__month=mes,
+                pedido__fecha__date__year=year,
+            )), Decimal('0')
+        )
+
         ing_mes = ing_fact + ing_cuentas
         gas_mes = gas_fact + gas_cuentas
+        beneficio_mes = ing_mes - gas_mes - comisiones_mes  # 🆕 resta comisiones
 
         evolucion.append({
             'etiqueta': f"{mes}/{year}",
             'ingresos': float(ing_mes),
             'gastos': float(gas_mes),
-            'beneficio': float(ing_mes - gas_mes),
+            'comisiones': float(comisiones_mes),  # 🆕
+            'beneficio': float(beneficio_mes),
         })
     evolucion.reverse()
 
