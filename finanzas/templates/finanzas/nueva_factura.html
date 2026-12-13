@@ -64,13 +64,15 @@
             <div class="row">
                 <div class="col-md-6 mb-3" id="bloque-cliente">
                     <label class="form-label">Cliente <span class="text-danger">*</span></label>
-                    <select name="cliente" class="form-select" {% if bloqueado %}disabled{% endif %}>
+                    <select name="cliente" class="form-select" {% if bloqueado and tipo_defecto == 'GASTO' %}disabled{% endif %}>
                         <option value="">-- Seleccionar cliente --</option>
                         {% for c in clientes %}
+                        <!-- 🆕 Añadimos la selección automática -->
                         <option value="{{ c.id }}" {% if cliente_defecto and cliente_defecto.id == c.id %}selected{% endif %}>{{ c.nombre }}</option>
                         {% endfor %}
                     </select>
-                    {% if bloqueado and cliente_defecto %}
+                    <!-- 🆕 Si el tipo es INGRESO y viene de un pedido, forzamos el envío del cliente -->
+                    {% if bloqueado and tipo_defecto == 'INGRESO' and cliente_defecto %}
                     <input type="hidden" name="cliente" value="{{ cliente_defecto.id }}">
                     {% endif %}
                 </div>
