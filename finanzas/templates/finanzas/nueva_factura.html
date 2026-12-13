@@ -268,7 +268,7 @@ window.addEventListener('load', function() {
 
             // Filtro por tipo (Gasto vs Ingreso)
             // 🆕 Permitimos que los pedidos de compra se muestren en ingresos si el total es negativo
-            if (tipo === 'INGRESO' && itemTipo !== 'VENTA_MAT' && itemTipo !== 'COMPRA_MAT') mostrar = false;
+            if (tipo === 'INGRESO' && itemTipo !== 'VENTA_MAT') mostrar = false;
             if (tipo === 'INGRESO' && itemTipo === 'COMPRA_MAT') mostrar = true; // 🆕 Forzamos a mostrar los de compra
 
             // Filtro por Proveedor/Cliente
