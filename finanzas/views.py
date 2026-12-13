@@ -134,12 +134,15 @@ def lista_facturas(request):
 @login_required
 def nueva_factura(request):
     """Formulario para crear una nueva factura"""
-    # 🆕 Leemos el pedido_id de la URL (GET) o del POST (por si acaso)
+    # 🆕 Buscamos el pedido_id en la URL (GET) o en el formulario POST
     pedido_id = request.GET.get('pedido_id') or request.POST.get('pedido_id')
     
     pedido_pre = None
     if pedido_id:
-        pedido_pre = get_object_or_404(Pedido, id=pedido_id)
+        try:
+            pedido_pre = Pedido.objects.get(id=pedido_id)
+        except Pedido.DoesNotExist:
+            pass # Si no existe el pedido, no pasa nada, se queda vacío
 
     if request.method == 'POST':
         try:
@@ -228,7 +231,7 @@ def nueva_factura(request):
         # Si no, cargamos todos (útil si quieres asociar varios manualmente)
         pedidos_disponibles = Pedido.objects.all().distinct().order_by('-fecha')
 
-    # 🆕 CLIENTES: Cargamos TODOS los clientes (esto te faltaba o estaba mal indentado)
+    # 🆕 CLIENTES: Cargamos TODOS los clientes
     clientes_disponibles = Cliente.objects.all().order_by('nombre')
 
     context = {

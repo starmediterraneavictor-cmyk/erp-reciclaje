@@ -28,7 +28,7 @@
         {# 1. FACTURAS DE VENTA (Solo Ventas normales) #}
         {% if pedido.tipo == 'VENTA_MAT' %}
             {% if not factura_existente %}
-            <a href="{% url 'generar_factura_desde_pedido' pedido.id %}" class="btn btn-success">
+            <a href="{% url 'nueva_factura' %}?pedido_id={{ pedido.id }}" class="btn btn-success">
                 <i class="bi bi-file-earmark-text"></i> 📄 Generar Factura
             </a>
             {% else %}
