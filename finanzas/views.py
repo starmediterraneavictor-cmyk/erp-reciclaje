@@ -187,9 +187,18 @@ def nueva_factura(request):
     if pedido_pre:
         bloqueado = True
         if pedido_pre.tipo == 'COMPRA_MAT' or pedido_pre.tipo == 'MAQUILA':
-            tipo_defecto = 'GASTO'
-            proveedor_defecto = pedido_pre.proveedor
-            categoria_defecto = pedido_pre.proveedor.tipo if pedido_pre.proveedor else 'OTROS'
+            # 🆕 Si el pedido de compra tiene un total negativo, significa que nos PAGAN por el material.
+            # Por lo tanto, la factura debe ser un INGRESO (Cuenta por Cobrar), no un GASTO.
+            if pedido_pre.total_importe < 0:
+                tipo_defecto = 'INGRESO'
+                # Como es un ingreso, el "proveedor" actúa como cliente para la factura
+                cliente_defecto = pedido_pre.proveedor 
+                proveedor_defecto = None
+                categoria_defecto = pedido_pre.proveedor.tipo if pedido_pre.proveedor else 'OTROS'
+            else:
+                tipo_defecto = 'GASTO'
+                proveedor_defecto = pedido_pre.proveedor
+                categoria_defecto = pedido_pre.proveedor.tipo if pedido_pre.proveedor else 'OTROS'
         else:
             tipo_defecto = 'INGRESO'
             cliente_defecto = pedido_pre.cliente
