@@ -12,7 +12,7 @@
 
 <form method="POST" enctype="multipart/form-data">
     {% csrf_token %}
-    <input type="hidden" name="pedido_id" value="{{ pedido_pre.id|default:'' }}">
+    <input type="hidden" name="pedido_id" value="{{ request.GET.pedido_id|default:pedido_pre.id|default:'' }}">
     
     <div class="card card-custom mb-4">
         <div class="card-body">
