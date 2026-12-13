@@ -218,14 +218,15 @@ def nueva_factura(request):
         
         pedido_defecto = pedido_pre
 
-    # 🆕 CARGAMOS TODOS LOS PEDIDOS POSIBLES. EL JS LOS FILTRARÁ.
-    if pedido_pre:
-        # Si venimos de un pedido, nos aseguramos de que ESE pedido esté en la lista
-        pedidos_disponibles = Pedido.objects.filter(id=pedido_pre.id)
+    # 🆕 CARGAMOS LOS PEDIDOS.
+    # Si venimos de un pedido, lo buscamos directamente por su ID.
+    if pedido_id:
+        pedidos_disponibles = Pedido.objects.filter(id=pedido_id)
     else:
+        # Si no, cargamos todos (útil si quieres asociar varios manualmente)
         pedidos_disponibles = Pedido.objects.all().distinct().order_by('-fecha')
 
-    # 🆕 CLIENTES: Cargamos TODOS los clientes
+    # 🆕 CLIENTES: Cargamos TODOS los clientes (esto te faltaba o estaba mal indentado)
     clientes_disponibles = Cliente.objects.all().order_by('nombre')
 
     context = {

@@ -64,17 +64,23 @@
             <div class="row">
                 <div class="col-md-6 mb-3" id="bloque-cliente">
                     <label class="form-label">Cliente <span class="text-danger">*</span></label>
-                    <!-- 🆕 Quitamos el disabled si el tipo es INGRESO -->
                     <select name="cliente" class="form-select" {% if bloqueado and tipo_defecto == 'GASTO' %}disabled{% endif %}>
                         <option value="">-- Seleccionar cliente --</option>
                         {% for c in clientes %}
-                        <!-- 🆕 Nos aseguramos de que compare el ID correctamente -->
                         <option value="{{ c.id }}" {% if cliente_defecto and cliente_defecto.id == c.id %}selected{% endif %}>{{ c.nombre }}</option>
                         {% endfor %}
                     </select>
-                    <!-- 🆕 Pasamos el cliente por hidden para que el POST lo pille seguro -->
+                    <!-- 🆕 Si venimos de un pedido y el cliente no se selecciona bien, lo forzamos con JS -->
                     {% if cliente_defecto %}
                     <input type="hidden" name="cliente" value="{{ cliente_defecto.id }}">
+                    <script>
+                        document.addEventListener('DOMContentLoaded', function() {
+                            const selectCliente = document.querySelector('select[name="cliente"]');
+                            if (selectCliente) {
+                                selectCliente.value = '{{ cliente_defecto.id }}';
+                            }
+                        });
+                    </script>
                     {% endif %}
                 </div>
                 <div class="col-md-6 mb-3 {% if tipo_defecto != 'GASTO' %}d-none{% endif %}" id="bloque-proveedor">
