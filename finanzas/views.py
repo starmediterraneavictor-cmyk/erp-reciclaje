@@ -308,18 +308,8 @@ def editar_factura(request, factura_id):
     # GET: cargar datos para el formulario
     # ============================================
     
-    # 🆕 Cargamos TODOS los pedidos del sistema.
+    # 🆕 Cargamos TODOS los pedidos del sistema, sin filtros ni uniones raras.
     pedidos_disponibles = Pedido.objects.all().order_by('-fecha')
-
-    # 🆕 Añadimos los pedidos que ya están asociados a la factura para que no se pierdan
-    if factura.pk:
-        pedidos_disponibles = (pedidos_disponibles | factura.pedidos.all()).distinct()
-
-    # 🆕 FILTRO DE CLIENTES POR TIPO SEGÚN CATEGORÍA
-    if factura.categoria in ['RENTA_PARKING', 'ALQUILER', 'SERVICIOS_PROFESIONALES', 'SUMINISTROS', 'IMPUESTOS', 'MANTENIMIENTO', 'ATENCION_COMERCIAL']:
-        clientes_disponibles = Cliente.objects.filter(tipo='SERVICIOS').order_by('nombre')
-    else:
-        clientes_disponibles = Cliente.objects.filter(tipo='RECICLAJE').order_by('nombre')
 
     # 🆕 FILTRO DE CLIENTES POR TIPO SEGÚN CATEGORÍA
     if factura.categoria in ['RENTA_PARKING', 'ALQUILER', 'SERVICIOS_PROFESIONALES', 'SUMINISTROS', 'IMPUESTOS', 'MANTENIMIENTO', 'ATENCION_COMERCIAL']:

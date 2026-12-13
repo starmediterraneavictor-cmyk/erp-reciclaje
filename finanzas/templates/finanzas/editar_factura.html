@@ -208,37 +208,7 @@ window.addEventListener('load', function() {
     }
 
     // 3. FILTRAR PEDIDOS VISUALMENTE
-    function filtrarPedidos() {
-        const listaPedidos = document.getElementById('lista-pedidos');
-        if (!listaPedidos) return;
-
-        const tipo = selectTipo ? selectTipo.value : '';
-        const proveedorId = selectProveedor ? selectProveedor.value : '';
-        const clienteId = selectCliente ? selectCliente.value : '';
-
-        const items = listaPedidos.querySelectorAll('.pedido-item');
-
-        items.forEach(item => {
-            const itemProveedor = item.getAttribute('data-proveedor');
-            const itemCliente = item.getAttribute('data-cliente');
-            const itemTipo = item.getAttribute('data-tipo');
-
-            let mostrar = true;
-
-            // 🆕 Permitimos que los pedidos de COMPRA_MAT se muestren en INGRESO
-            if (tipo === 'INGRESO' && itemTipo !== 'VENTA_MAT') mostrar = false;
-            if (tipo === 'GASTO' && itemTipo === 'VENTA_MAT') mostrar = false;
-
-            if (tipo === 'GASTO' && proveedorId && itemProveedor !== proveedorId) mostrar = false;
-            if (tipo === 'INGRESO' && clienteId && itemCliente !== clienteId) mostrar = false;
-
-            if (mostrar) {
-                item.classList.remove('d-none');
-            } else {
-                item.classList.add('d-none');
-            }
-        });
-    }
+    
 
     // 4. LÓGICA PARA EL IVA MANUAL
     const inputIvaPct = document.querySelector('input[name="iva_porcentaje"]');
@@ -259,23 +229,12 @@ window.addEventListener('load', function() {
 
 
     // --- EVENTOS ---
-    if (selectTipo) selectTipo.addEventListener('change', function() {
-        actualizarBloques();
-        filtrarPedidos();
-    });
+    if (selectTipo) selectTipo.addEventListener('change', actualizarBloques);
     if (selectCategoria) selectCategoria.addEventListener('change', filtrarProveedores);
-    if (selectProveedor) selectProveedor.addEventListener('change', filtrarPedidos);
-    if (selectCliente) selectCliente.addEventListener('change', filtrarPedidos);
-
-    if (inputIvaManual) {
-        inputIvaManual.addEventListener('input', actualizarIvaManual);
-        actualizarIvaManual(); // Ejecutar al cargar
-    }
 
     // Ejecutar al cargar
     actualizarBloques();
     filtrarProveedores();
-    filtrarPedidos();
 });
 </script>
 {% endblock %}
