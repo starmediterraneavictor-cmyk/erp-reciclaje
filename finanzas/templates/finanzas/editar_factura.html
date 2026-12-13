@@ -84,15 +84,14 @@
                 </div>
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Pedidos asociados</label>
-                    
                     <div class="border rounded p-3" style="max-height: 200px; overflow-y: auto; background-color: #f8f9fa;" id="lista-pedidos">
                         {% for p in pedidos %}
                             <div class="form-check pedido-item" 
-                                 data-proveedor="{{ p.proveedor.id|default:'' }}" 
-                                 data-cliente="{{ p.cliente.id|default:'' }}"
-                                 data-tipo="{{ p.tipo }}">
+                                data-proveedor="{{ p.proveedor.id|default:'' }}" 
+                                data-cliente="{{ p.cliente.id|default:'' }}"
+                                data-tipo="{{ p.tipo }}">
                                 <input class="form-check-input" type="checkbox" name="pedidos" value="{{ p.id }}" id="pedido_{{ p.id }}"
-                                       {% if p in factura.pedidos.all %}checked{% endif %}>
+                                    {% if p in factura.pedidos.all %}checked{% endif %}>
                                 <label class="form-check-label" for="pedido_{{ p.id }}">
                                     {{ p.numero_pedido }} - {{ p.entidad_nombre|truncatechars:25 }}
                                     <small class="text-muted">({{ p.get_tipo_display }})</small>
