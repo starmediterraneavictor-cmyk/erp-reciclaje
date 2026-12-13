@@ -1,21 +1,21 @@
 {% extends 'base.html' %}
 {% load l10n %}
-{% load formato_es %}
+
 {% block title %}Editar Pedido - ERP Reciclaje{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h2>✏️ Editar Pedido {{ pedido.numero_pedido }}</h2>
-    <a href="{% if url_retorno %}{% url 'lista_pedidos' %}?{{ url_retorno }}{% else %}{% url 'lista_pedidos' %}{% endif %}" class="btn btn-secondary">
+    <a href="{% if request.GET.return_url %}{% url 'lista_pedidos' %}?{{ request.GET.return_url }}{% else %}{% url 'lista_pedidos' %}{% endif %}" class="btn btn-secondary">
         <i class="bi bi-arrow-left"></i> Volver
     </a>
 </div>
 
-<form method="POST" id="formPedido">
+<form method="POST" id="form-pedido">
     {% csrf_token %}
-    <input type="hidden" name="return_url" value="{{ url_retorno }}">
-    
-    <!-- Datos del pedido -->
+    <input type="hidden" name="return_url" value="{{ request.GET.return_url }}">
+
+    <!-- DATOS DEL PEDIDO -->
     <div class="card card-custom mb-4">
         <div class="card-body">
             <h5 class="mb-3">📋 Datos del pedido</h5>
@@ -29,8 +29,8 @@
                     </select>
                 </div>
                 <div class="col-md-4 mb-3">
-                    <label class="form-label">Estado</label>
-                    <select name="estado" id="id_estado" class="form-select">
+                    <label class="form-label">Estado <span class="text-danger">*</span></label>
+                    <select name="estado" id="id_estado" class="form-select" required>
                         {% for key, value in estados %}
                         <option value="{{ key }}" {% if pedido.estado == key %}selected{% endif %}>{{ value }}</option>
                         {% endfor %}
@@ -38,457 +38,277 @@
                 </div>
                 <div class="col-md-4 mb-3">
                     <label class="form-label">Fecha <span class="text-danger">*</span></label>
-                    <input type="date" name="fecha" class="form-control" 
-                           value="{{ pedido.fecha|date:'Y-m-d' }}" required>
+                    <input type="date" name="fecha" class="form-control" value="{{ pedido.fecha|date:'Y-m-d' }}" required>
                 </div>
             </div>
 
-            <!-- Aviso dinámico según estado -->
-            <div id="aviso-estado" class="alert mb-3">
-                {% if pedido.estado == 'PREVISION' %}
-                    <strong>⏸️ Estado PREVISIÓN:</strong> Este pedido <strong>NO ha afectado al inventario</strong>.
-                    Si cambias el estado a <strong>Pendiente</strong> (o cualquier otro), se validará el stock y se aplicará al inventario.
-                {% else %}
-                    <strong>✅ Estado activo ({{ pedido.get_estado_display }}):</strong> Este pedido <strong>SÍ ha afectado al inventario</strong>.
-                    Si vuelves a <strong>Previsión</strong>, se revertirá el stock automáticamente.
-                {% endif %}
-            </div>
+            <!-- Aviso dinámico de estado -->
+            <div id="aviso-estado" class="alert alert-info d-none"></div>
 
             <div class="row">
-                <div class="col-md-6 mb-3" id="bloque-cliente">
-                    <label class="form-label">Cliente <span class="text-danger">*</span></label>
-                    <select name="cliente" class="form-select">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Cliente / Proveedor <span class="text-danger">*</span></label>
+                    <select name="cliente" id="id_cliente" class="form-select d-none">
                         <option value="">-- Seleccionar cliente --</option>
                         {% for c in clientes %}
-                        <option value="{{ c.id }}" 
-                                data-pais="{{ c.pais }}"
-                                {% if pedido.cliente and pedido.cliente.id == c.id %}selected{% endif %}>
-                            {{ c.nombre }} ({{ c.pais }})
-                        </option>
+                        <option value="{{ c.id }}" {% if pedido.cliente and pedido.cliente.id == c.id %}selected{% endif %}>{{ c.nombre }}</option>
                         {% endfor %}
                     </select>
-                    <small class="text-muted">Para VENTA</small>
-                </div>
-                <div class="col-md-6 mb-3 d-none" id="bloque-proveedor">
-                    <label class="form-label">Proveedor <span class="text-danger">*</span></label>
-                    <select name="proveedor" class="form-select">
+                    <select name="proveedor" id="id_proveedor" class="form-select d-none">
                         <option value="">-- Seleccionar proveedor --</option>
                         {% for p in proveedores %}
-                        <option value="{{ p.id }}" 
-                                data-pais="{{ p.pais }}"
-                                {% if pedido.proveedor and pedido.proveedor.id == p.id %}selected{% endif %}>
-                            {{ p.nombre }} ({{ p.pais }})
-                        </option>
+                        <option value="{{ p.id }}" {% if pedido.proveedor and pedido.proveedor.id == p.id %}selected{% endif %}>{{ p.nombre }}</option>
                         {% endfor %}
                     </select>
-                    <small class="text-muted">Para COMPRA y MAQUILA</small>
                 </div>
-                <div class="col-md-6 mb-3" id="bloque-incoterm">
+                <div class="col-md-6 mb-3">
                     <label class="form-label">Incoterm</label>
                     <select name="incoterm" class="form-select">
                         {% for key, value in incoterms %}
                         <option value="{{ key }}" {% if pedido.incoterm == key %}selected{% endif %}>{{ value }}</option>
                         {% endfor %}
                     </select>
-                    <small class="text-muted">Solo para pedidos internacionales</small>
                 </div>
-
-                <!-- 🔗 ORÍGENES DE COMPRA -->
-                <div class="col-md-12 mb-3 d-none" id="bloque-origenes">
-                    <label class="form-label">🔗 Orígenes de compra</label>
-
-                    {% if pedido.origenes_venta.exists %}
-                    <div class="mb-3">
-                        <h6 class="text-muted small">Orígenes asignados actualmente:</h6>
-                        <div id="origenesExistentes">
-                            {% for origen in pedido.origenes_venta.all %}
-                            <div class="origen-existente border rounded p-2 mb-2 bg-light">
-                                <div class="row align-items-center">
-                                    <div class="col-md-6 mb-2">
-                                        <label class="form-label small">Pedido de compra</label>
-                                        <input type="text" class="form-control form-control-sm" 
-                                               value="{{ origen.pedido_compra.numero_pedido }} - {{ origen.pedido_compra.entidad_nombre }} - {{ origen.pedido_compra.total_kg|floatformat:2 }} tn - {{ origen.pedido_compra.precio_compra_tn|floatformat:2 }} €/tn"
-                                               disabled>
-                                        <input type="hidden" name="origen_id_existente" value="{{ origen.id }}">
-                                    </div>
-                                    <div class="col-md-4 mb-2">
-                                        <label class="form-label small">Cantidad (tn)</label>
-                                        <input type="number" step="0.01" 
-                                               name="origen_cantidad_existente_{{ origen.id }}"
-                                               class="form-control form-control-sm origen-cant-input"
-                                               value="{{ origen.cantidad_tn|unlocalize }}">
-                                    </div>
-                                    <div class="col-md-2 mb-2 d-flex align-items-end">
-                                        <button type="button" class="btn btn-outline-danger btn-sm w-100" 
-                                                onclick="this.closest('.origen-existente').remove(); calcularTotalOrigenes();"
-                                                title="Quitar este origen (se eliminará al guardar)">
-                                            <i class="bi bi-trash"></i> Quitar
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            {% endfor %}
-                        </div>
-                    </div>
-                    {% endif %}
-
-                    <!-- AÑADIR NUEVOS ORÍGENES -->
-                    <div class="mb-2">
-                        <h6 class="text-muted small">Añadir nuevo origen (solo pedidos libres):</h6>
-                        <div id="origenesNuevos"></div>
-                        <button type="button" class="btn btn-outline-primary btn-sm mt-2" onclick="añadirOrigen()">
-                            <i class="bi bi-plus-circle"></i> Añadir origen
-                        </button>
-                    </div>
-
-                    <div class="d-flex justify-content-end mt-3 border-top pt-3">
-                        <h6 class="mb-0 me-3">Total Asignado:</h6>
-                        <h6 class="mb-0 text-primary fw-bold">
-                            <span id="total_origenes">0.00</span> tn
-                        </h6>
-                    </div>
-                </div> 
             </div>
         </div>
     </div>
 
-    <!-- Materiales -->
+    <!-- MATERIALES -->
     <div class="card card-custom mb-4">
-        <div class="card-header bg-white d-flex justify-content-between align-items-center">
-            <h5 class="mb-0">📦 Materiales</h5>
-            <button type="button" class="btn btn-success btn-sm" onclick="añadirLinea()">
-                <i class="bi bi-plus-circle"></i> Añadir línea
-            </button>
-        </div>
         <div class="card-body">
-            <div id="lineasContainer">
-                {% for d in pedido.detalles.all %}
-                <div class="linea-item border rounded p-3 mb-2">
-                    <div class="row">
-                        <div class="col-md-4 mb-2">
-                            <label class="form-label small">Material</label>
-                            <select name="material[]" class="form-select form-select-sm">
-                                <option value="">-- Seleccionar --</option>
-                                {% for m in materiales %}
-                                <option value="{{ m.id }}" data-precio="{{ m.precio_venta }}"
-                                        {% if d.material.id == m.id %}selected{% endif %}>
-                                    {{ m.codigo }} - {{ m.nombre }}
-                                </option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="col-md-2 mb-2">
-                            <label class="form-label small">Cantidad (tn)</label>
-                            <input type="number" step="0.001" name="cantidad[]" 
-                                   class="form-control form-control-sm cantidad-input" 
-                                   value="{{ d.cantidad|unlocalize }}">
-                        </div>
-                        <div class="col-md-2 mb-2">
-                            <label class="form-label small">Precio €/tn</label>
-                            <input type="number" step="0.01" name="precio[]" 
-                                   class="form-control form-control-sm precio-input" 
-                                   value="{{ d.precio_unitario|unlocalize }}">
-                        </div>
-                        <div class="col-md-2 mb-2">
-                            <label class="form-label small">Transporte €</label>
-                            <input type="number" step="0.01" name="transporte[]" 
-                                   class="form-control form-control-sm" 
-                                   value="{{ d.transporte|unlocalize }}">
-                        </div>
-                        <div class="col-md-2 mb-2 d-flex align-items-end">
-                            <button type="button" class="btn btn-danger btn-sm w-100" onclick="eliminarLinea(this)">
-                                <i class="bi bi-trash"></i>
-                            </button>
-                        </div>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">📦 Materiales</h5>
+                <button type="button" class="btn btn-success btn-sm" onclick="agregarLinea()">
+                    <i class="bi bi-plus-circle"></i> Añadir línea
+                </button>
+            </div>
+            
+            <div id="lista-materiales">
+                {% for detalle in pedido.detalles.all %}
+                <div class="row mb-2 material-row">
+                    <div class="col-md-4">
+                        <select name="material[]" class="form-select form-select-sm" required>
+                            <option value="">-- Seleccionar --</option>
+                            {% for mat in materiales %}
+                            <option value="{{ mat.id }}" {% if detalle.material.id == mat.id %}selected{% endif %}>{{ mat.nombre }}</option>
+                            {% endfor %}
+                        </select>
                     </div>
-                </div>
-                {% empty %}
-                <div class="linea-item border rounded p-3 mb-2">
-                    <div class="row">
-                        <div class="col-md-4 mb-2">
-                            <label class="form-label small">Material</label>
-                            <select name="material[]" class="form-select form-select-sm">
-                                <option value="">-- Seleccionar --</option>
-                                {% for m in materiales %}
-                                <option value="{{ m.id }}" data-precio="{{ m.precio_venta }}">
-                                    {{ m.codigo }} - {{ m.nombre }}
-                                </option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="col-md-2 mb-2">
-                            <label class="form-label small">Cantidad (tn)</label>
-                            <input type="number" step="0.001" name="cantidad[]" class="form-control form-control-sm cantidad-input">
-                        </div>
-                        <div class="col-md-2 mb-2">
-                            <label class="form-label small">Precio €/tn</label>
-                            <input type="number" step="0.01" name="precio[]" class="form-control form-control-sm precio-input">
-                        </div>
-                        <div class="col-md-2 mb-2">
-                            <label class="form-label small">Transporte €</label>
-                            <input type="number" step="0.01" name="transporte[]" class="form-control form-control-sm" value="0">
-                        </div>
-                        <div class="col-md-2 mb-2 d-flex align-items-end">
-                            <button type="button" class="btn btn-danger btn-sm w-100" onclick="eliminarLinea(this)">
-                                <i class="bi bi-trash"></i>
-                            </button>
-                        </div>
+                    <div class="col-md-2">
+                        <input type="number" step="0.01" name="cantidad[]" class="form-control form-control-sm cantidad-input" placeholder="Cantidad (tn)" value="{{ detalle.cantidad|unlocalize }}" required>
+                    </div>
+                    <div class="col-md-2">
+                        <input type="number" step="0.01" name="precio[]" class="form-control form-control-sm" placeholder="Precio €/tn" value="{{ detalle.precio_unitario|unlocalize }}">
+                    </div>
+                    <div class="col-md-2">
+                        <input type="number" step="0.01" name="transporte[]" class="form-control form-control-sm" placeholder="Transporte €" value="{{ detalle.transporte|unlocalize }}">
+                    </div>
+                    <div class="col-md-2 text-end">
+                        <button type="button" class="btn btn-danger btn-sm w-100" onclick="this.closest('.material-row').remove()"><i class="bi bi-trash"></i></button>
                     </div>
                 </div>
                 {% endfor %}
             </div>
             
-            <div class="d-flex justify-content-end mt-3 border-top pt-3">
-                <h5 class="mb-0 me-3">Total Cantidad:</h5>
-                <h4 class="mb-0 text-success fw-bold">
-                    <span id="total_toneladas">0.00</span> tn
-                </h4>
+            <div class="text-end mt-3 fw-bold">
+                Total Cantidad: <span id="total-cantidad">0.00</span> tn
             </div>
         </div>
     </div>
 
-    <!-- Notas -->
+    <!-- ORÍGENES DE COMPRA (Solo para VENTA_MAT) -->
+    <div class="card card-custom mb-4" id="bloque-origenes" style="display: none;">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">🔗 Orígenes de compra</h5>
+                <button type="button" class="btn btn-outline-primary btn-sm" onclick="agregarOrigen()">
+                    <i class="bi bi-plus-circle"></i> Añadir origen
+                </button>
+            </div>
+            
+            <div id="lista-origenes">
+                {% for origen in pedido.origenes_venta.all %}
+                <div class="row mb-2 origen-row">
+                    <div class="col-md-6">
+                        <input type="hidden" name="origen_id_existente" value="{{ origen.id }}">
+                        <select name="origen_pedido_existente_{{ origen.id }}" class="form-select form-select-sm" required>
+                            <option value="">-- Seleccionar pedido --</option>
+                            {% for pc in pedidos_compra %}
+                            <option value="{{ pc.id }}" {% if origen.pedido_compra.id == pc.id %}selected{% endif %}>{{ pc.numero_pedido }} - {{ pc.entidad_nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <input type="number" step="0.01" name="origen_cantidad_existente_{{ origen.id }}" class="form-control form-control-sm" value="{{ origen.cantidad_tn|unlocalize }}" required>
+                    </div>
+                    <div class="col-md-2 text-end">
+                        <button type="button" class="btn btn-danger btn-sm w-100" onclick="this.closest('.origen-row').remove()"><i class="bi bi-trash"></i></button>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <div class="text-end mt-3 fw-bold">
+                Total Asignado: <span id="total-asignado">0.00</span> tn
+            </div>
+        </div>
+    </div>
+
+    <!-- PESO REAL (Solo si no es PREVISION) -->
+    <div class="card card-custom mb-4" id="bloque-peso-real" style="display: none;">
+        <div class="card-body">
+            <h5 class="mb-3">⚖️ Peso real (Báscula)</h5>
+            <div class="row">
+                <div class="col-md-6">
+                    <label class="form-label">Peso real total (tn)</label>
+                    <input type="number" step="0.01" name="peso_real_tn" class="form-control" value="{{ pedido.peso_real_tn|default_if_none:''|unlocalize }}" placeholder="Ej: 24.50">
+                    <small class="text-muted">Si lo dejas vacío, se usará la suma de los materiales.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="card card-custom mb-4">
         <div class="card-body">
-            <label class="form-label">📝 Notas</label>
+            <label class="form-label">Notas</label>
             <textarea name="notas" class="form-control" rows="3">{{ pedido.notas }}</textarea>
         </div>
     </div>
 
+    <!-- BOTONES -->
     <div class="d-flex gap-2">
-        <button type="submit" class="btn btn-primary btn-lg">
-            <i class="bi bi-check-circle"></i> Guardar cambios
-        </button>
-        <a href="{% if url_retorno %}{% url 'lista_pedidos' %}?{{ url_retorno }}{% else %}{% url 'lista_pedidos' %}{% endif %}" class="btn btn-secondary btn-lg">
-            <i class="bi bi-x-circle"></i> Cancelar
-        </a>
+        <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-check-circle"></i> Guardar cambios</button>
+        <a href="{% url 'lista_pedidos' %}" class="btn btn-secondary btn-lg"><i class="bi bi-x-circle"></i> Cancelar</a>
     </div>
-
-    <div class="card card-custom mb-4 mt-4">
-        <div class="card-body">
-            <label class="form-label">⚖️ Peso real en báscula (tn)</label>
-            <input type="number" step="0.01" name="peso_real_tn" class="form-control" value="{{ pedido.peso_real_tn|default_if_none:'' }}">
-        </div>
-    </div>
-
 </form>
 
+<!-- Plantilla para nuevas filas de Material -->
+<template id="template-material">
+    <div class="row mb-2 material-row">
+        <div class="col-md-4">
+            <select name="material[]" class="form-select form-select-sm" required>
+                <option value="">-- Seleccionar --</option>
+                {% for mat in materiales %}
+                <option value="{{ mat.id }}">{{ mat.nombre }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <input type="number" step="0.01" name="cantidad[]" class="form-control form-control-sm cantidad-input" placeholder="Cantidad (tn)" required>
+        </div>
+        <div class="col-md-2">
+            <input type="number" step="0.01" name="precio[]" class="form-control form-control-sm" placeholder="Precio €/tn">
+        </div>
+        <div class="col-md-2">
+            <input type="number" step="0.01" name="transporte[]" class="form-control form-control-sm" placeholder="Transporte €">
+        </div>
+        <div class="col-md-2 text-end">
+            <button type="button" class="btn btn-danger btn-sm w-100" onclick="this.closest('.material-row').remove(); calcularTotales();"><i class="bi bi-trash"></i></button>
+        </div>
+    </div>
+</template>
+
+<!-- Plantilla para nuevas filas de Origen -->
+<template id="template-origen">
+    <div class="row mb-2 origen-row">
+        <div class="col-md-6">
+            <select name="origen_pedido_nuevo" class="form-select form-select-sm" required>
+                <option value="">-- Seleccionar pedido --</option>
+                {% for pc in pedidos_compra %}
+                <option value="{{ pc.id }}">{{ pc.numero_pedido }} - {{ pc.entidad_nombre }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <input type="number" step="0.01" name="origen_cantidad_nuevo" class="form-control form-control-sm" placeholder="Cant. (tn)" required>
+        </div>
+        <div class="col-md-2 text-end">
+            <button type="button" class="btn btn-danger btn-sm w-100" onclick="this.closest('.origen-row').remove(); calcularTotales();"><i class="bi bi-trash"></i></button>
+        </div>
+    </div>
+</template>
+
 <script>
-// 1. LÓGICA DE INTERFAZ
 document.addEventListener('DOMContentLoaded', function() {
     const selectTipo = document.getElementById('id_tipo');
     const selectEstado = document.getElementById('id_estado');
-    const bloqueCliente = document.getElementById('bloque-cliente');
-    const bloqueProveedor = document.getElementById('bloque-proveedor');
     const bloqueOrigenes = document.getElementById('bloque-origenes');
+    const bloquePesoReal = document.getElementById('bloque-peso-real');
+    const selectCliente = document.getElementById('id_cliente');
+    const selectProveedor = document.getElementById('id_proveedor');
     const avisoEstado = document.getElementById('aviso-estado');
 
-    function actualizarClienteProveedor() {
+    function actualizarFormulario() {
         const tipo = selectTipo.value;
-        const esVenta = tipo === 'VENTA_MAT';
-        if (esVenta) {
-            bloqueCliente.classList.remove('d-none');
-            bloqueProveedor.classList.add('d-none');
-            bloqueOrigenes.classList.remove('d-none');
-        } else {
-            bloqueCliente.classList.add('d-none');
-            bloqueProveedor.classList.remove('d-none');
-            bloqueOrigenes.classList.add('d-none'); 
-        }
-    }
-
-    function actualizarAvisoEstado() {
         const estado = selectEstado.value;
-        if (estado === 'PREVISION') {
-            avisoEstado.className = 'alert alert-warning mb-3';
-            avisoEstado.innerHTML = '<strong>⏸️ Estado PREVISIÓN:</strong> Este pedido <strong>NO afectará al inventario</strong>. Sirve para anotar pedidos sin material disponible.';
+
+        // 1. Cliente o Proveedor
+        if (tipo === 'VENTA_MAT') {
+            selectCliente.classList.remove('d-none');
+            selectCliente.disabled = false;
+            selectProveedor.classList.add('d-none');
+            selectProveedor.disabled = true;
+            bloqueOrigenes.style.display = 'block'; // Mostrar orígenes
         } else {
-            avisoEstado.className = 'alert alert-success mb-3';
-            avisoEstado.innerHTML = '<strong>✅ Estado activo:</strong> Este pedido <strong>SÍ afectará al inventario</strong>. Al guardar, se validará el stock y se descontará automáticamente.';
+            selectCliente.classList.add('d-none');
+            selectCliente.disabled = true;
+            selectProveedor.classList.remove('d-none');
+            selectProveedor.disabled = false;
+            bloqueOrigenes.style.display = 'none'; // Ocultar orígenes
         }
-    }
 
-    selectTipo.addEventListener('change', actualizarClienteProveedor);
-    selectEstado.addEventListener('change', actualizarAvisoEstado);
-    
-    actualizarClienteProveedor();
-    actualizarAvisoEstado();
-    actualizarOrigenesDisponibles();
-    calcularTotales();
-});
-
-// 2. FUNCIONES PARA AÑADIR/ELIMINAR
-function añadirLinea() {
-    const container = document.getElementById('lineasContainer');
-    const template = container.querySelector('.linea-item').cloneNode(true);
-    template.querySelectorAll('input').forEach(i => i.value = '');
-    template.querySelector('select').selectedIndex = 0;
-    container.appendChild(template);
-    calcularTotales();
-}
-
-function eliminarLinea(btn) {
-    const lineas = document.querySelectorAll('.linea-item');
-    if (lineas.length > 1) {
-        btn.closest('.linea-item').remove();
+        // 2. Aviso de Estado y Peso Real
+        if (estado === 'PREVISION') {
+            avisoEstado.className = 'alert alert-warning';
+            avisoEstado.innerHTML = '<i class="bi bi-info-circle"></i> <strong>Estado PREVISIÓN:</strong> Este pedido NO afectará al inventario.';
+            bloquePesoReal.style.display = 'none';
+        } else if (estado === 'CANCELADO') {
+            avisoEstado.className = 'alert alert-danger';
+            avisoEstado.innerHTML = '<i class="bi bi-exclamation-triangle"></i> <strong>Estado CANCELADO:</strong> Este pedido no afectará al inventario.';
+            bloquePesoReal.style.display = 'none';
+        } else {
+            avisoEstado.className = 'alert alert-success';
+            avisoEstado.innerHTML = '<i class="bi bi-check-circle"></i> <strong>Estado activo:</strong> Este pedido SÍ afectará al inventario. Al guardar, se validará el stock.';
+            bloquePesoReal.style.display = 'block';
+        }
+        
+        avisoEstado.classList.remove('d-none');
         calcularTotales();
-    } else {
-        alert('Debe haber al menos una línea');
-    }
-}
-
-const pedidosCompraDisponibles = [
-    {% for pc in pedidos_compra %}
-    { 
-        id: {{ pc.id }}, 
-        label: "{{ pc.numero_pedido }} - {{ pc.entidad_nombre|escapejs }} - Quedan: {{ pc.tn_disponibles|floatformat:2 }} tn - {{ pc.precio_compra_tn|floatformat:2 }} €/tn",
-        materiales: [{% for d in pc.detalles.all %}{{ d.material.id }}{% if not forloop.last %},{% endif %}{% endfor %}]
-    },
-    {% endfor %}
-];
-
-function añadirOrigen(datos = null) {
-    const container = document.getElementById('origenesNuevos');
-    const html = `
-        <div class="origen-item border rounded p-2 mb-2">
-            <div class="row">
-                <div class="col-md-6 mb-2">
-                    <label class="form-label small">Pedido de compra</label>
-                    <select name="origen_pedido_nuevo" class="form-select form-select-sm origen-select" onchange="actualizarOrigenesDisponibles()">
-                        <option value="">-- Seleccionar --</option>
-                        ${pedidosCompraDisponibles.map(pc => 
-                            `<option value="${pc.id}" ${datos && datos.pedido_id == pc.id ? 'selected' : ''}>${pc.label}</option>`
-                        ).join('')}
-                    </select>
-                </div>
-                <div class="col-md-4 mb-2">
-                    <label class="form-label small">Cantidad (tn)</label>
-                    <input type="number" step="0.01" name="origen_cantidad_nuevo" class="form-control form-control-sm origen-cant-input" value="${datos ? datos.cantidad : ''}">
-                </div>
-                <div class="col-md-2 mb-2 d-flex align-items-end">
-                    <button type="button" class="btn btn-danger btn-sm w-100" onclick="eliminarOrigen(this)">
-                        <i class="bi bi-trash"></i>
-                    </button>
-                </div>
-            </div>
-        </div>
-    `;
-    container.insertAdjacentHTML('beforeend', html);
-    actualizarOrigenesDisponibles();
-}
-
-// 🆕 LÓGICA DE FILTRADO POR MATERIAL
-function actualizarOrigenesDisponibles() {
-    const selects = document.querySelectorAll('.origen-select');
-    const seleccionados = [];
-    selects.forEach(s => {
-        if (s.value) seleccionados.push(s.value);
-    });
-
-    // Detectar el primer material seleccionado en las líneas de materiales
-    let materialSeleccionadoId = null;
-    const selectMaterial = document.querySelector('select[name="material[]"]');
-    if (selectMaterial && selectMaterial.value) {
-        materialSeleccionadoId = selectMaterial.value;
     }
 
-    selects.forEach(select => {
-        const valorActual = select.value;
-        Array.from(select.options).forEach(option => {
-            if (!option.value) return;
-            
-            // 1. Evitar duplicados
-            const estaEnOtro = seleccionados.includes(option.value) && option.value !== valorActual;
-            
-            // 2. Filtrar por material
-            let materialCoincide = true;
-            if (materialSeleccionadoId) {
-                const pedidoId = option.value;
-                const pedidoObj = pedidosCompraDisponibles.find(p => p.id == pedidoId);
-                if (pedidoObj && pedidoObj.materiales) {
-                    // Si el material seleccionado no está en el pedido, lo ocultamos
-                    materialCoincide = pedidoObj.materiales.includes(parseInt(materialSeleccionadoId));
-                }
-            }
+    selectTipo.addEventListener('change', actualizarFormulario);
+    selectEstado.addEventListener('change', actualizarFormulario);
+    actualizarFormulario(); // Ejecutar al cargar
 
-            // Aplicar visibilidad
-            if (estaEnOtro || !materialCoincide) {
-                option.disabled = true;
-                option.style.display = 'none';
-            } else {
-                option.disabled = false;
-                option.style.display = '';
-            }
-        });
-    });
-}
-
-// Escuchar cuando se cambia un material para volver a filtrar
-document.addEventListener('change', function(e) {
-    if (e.target.name === 'material[]') {
-        actualizarOrigenesDisponibles();
-        // (También tienes aquí la lógica de auto-rellenar el precio, déjala igual)
-    }
+    // Escuchar cambios en cantidades para recalcular totales
+    document.getElementById('form-pedido').addEventListener('input', calcularTotales);
 });
 
-function eliminarOrigen(btn) {
-    btn.closest('.origen-item').remove();
-    actualizarOrigenesDisponibles();
+function agregarLinea() {
+    const template = document.getElementById('template-material').content.cloneNode(true);
+    document.getElementById('lista-materiales').appendChild(template);
     calcularTotales();
 }
 
+function agregarOrigen() {
+    const template = document.getElementById('template-origen').content.cloneNode(true);
+    document.getElementById('lista-origenes').appendChild(template);
+}
 
-// 3. CÁLCULO DE TOTALES
 function calcularTotales() {
-    calcularTotalToneladas();
-    calcularTotalOrigenes();
-}
-
-function calcularTotalToneladas() {
-    let total = 0;
-    const inputsCantidad = document.querySelectorAll('input[name="cantidad[]"]');
-    inputsCantidad.forEach(input => {
-        const valor = parseFloat(input.value);
-        if (!isNaN(valor)) total += valor;
+    // Sumar cantidades de materiales
+    let totalCant = 0;
+    document.querySelectorAll('.material-row .cantidad-input').forEach(input => {
+        totalCant += parseFloat(input.value) || 0;
     });
-    const el = document.getElementById('total_toneladas');
-    if (el) el.textContent = total.toFixed(2);
-}
+    document.getElementById('total-cantidad').textContent = totalCant.toFixed(2);
 
-function calcularTotalOrigenes() {
-    let total = 0;
-    const inputsExistentes = document.querySelectorAll('input[name^="origen_cantidad_existente_"]');
-    inputsExistentes.forEach(input => {
-        const valor = parseFloat(input.value);
-        if (!isNaN(valor)) total += valor;
+    // Sumar cantidades de orígenes
+    let totalOrig = 0;
+    document.querySelectorAll('.origen-row input[type="number"]').forEach(input => {
+        totalOrig += parseFloat(input.value) || 0;
     });
-    const inputsNuevos = document.querySelectorAll('input[name="origen_cantidad_nuevo"]');
-    inputsNuevos.forEach(input => {
-        const valor = parseFloat(input.value);
-        if (!isNaN(valor)) total += valor;
-    });
-    const el = document.getElementById('total_origenes');
-    if (el) el.textContent = total.toFixed(2);
+    document.getElementById('total-asignado').textContent = totalOrig.toFixed(2);
 }
-
-// Escuchar cambios en los inputs
-document.addEventListener('input', function(e) {
-    if (e.target.name === 'cantidad[]' || e.target.name.startsWith('origen_cantidad')) {
-        calcularTotales();
-    }
-});
-
-// Auto-rellenar precio al seleccionar material
-document.addEventListener('change', function(e) {
-    if (e.target.name === 'material[]') {
-        const precio = e.target.options[e.target.selectedIndex]?.dataset?.precio;
-        const linea = e.target.closest('.linea-item');
-        const precioInput = linea.querySelector('.precio-input');
-        if (precio && !precioInput.value) {
-            precioInput.value = precio;
-            calcularTotales();
-        }
-    }
-});
 </script>
 {% endblock %}
