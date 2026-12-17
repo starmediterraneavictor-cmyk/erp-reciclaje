@@ -66,6 +66,11 @@ class Pedido(models.Model):
         verbose_name="Peso real en báscula (tn)"
     )
 
+    numero_albaran = models.CharField(
+        max_length=50, blank=True, default='',
+        verbose_name="Nº Albarán del proveedor"
+    )
+
     notas = models.TextField(blank=True)
     
     def __str__(self):

@@ -263,6 +263,7 @@ def nuevo_pedido(request):
                     pedido_origen_id=pedido_origen_id,
                     fecha=(request.POST.get('fecha') + 'T00:00') if request.POST.get('fecha') else datetime.now(),
                     notas=request.POST.get('notas', ''),
+                    numero_albaran=request.POST.get('numero_albaran', ''),
                 )
 
                 materiales = request.POST.getlist('material[]')
@@ -429,7 +430,7 @@ def editar_pedido(request, pedido_id):
                 fecha_str = request.POST.get('fecha')
                 pedido.fecha = (fecha_str + 'T00:00') if fecha_str else datetime.now()
                 pedido.notas = request.POST.get('notas', '')
-
+                pedido.numero_albaran = request.POST.get('numero_albaran', '')
                 peso_real = request.POST.get('peso_real_tn')
                 pedido.peso_real_tn = Decimal(peso_real) if peso_real else None
                 
@@ -1287,11 +1288,13 @@ def archivo_cronologico(request):
     
     if tipo_filtro != 'SALIDA':
         for p in entradas:
-            albaran = ''
+            # 🆕 Buscamos el albarán en el pedido; si no, en la factura
+            albaran = p.numero_albaran or ''
             num_factura = '—'
             factura = p.facturas.first()
-            if factura:
+            if not albaran and factura:
                 albaran = factura.numero_albaran or ''
+            if factura:
                 num_factura = factura.numero_factura
 
             # 🆕 Si el pedido tiene pesadas, usamos las pesadas reales
@@ -1328,11 +1331,13 @@ def archivo_cronologico(request):
 
     if tipo_filtro != 'ENTRADA':
         for p in salidas:
-            albaran = ''
+            # 🆕 Buscamos el albarán en el pedido; si no, en la factura
+            albaran = p.numero_albaran or ''
             num_factura = '—'
             factura = p.facturas.first()
-            if factura:
+            if not albaran and factura:
                 albaran = factura.numero_albaran or ''
+            if factura:
                 num_factura = factura.numero_factura
 
             if p.pesadas.exists():

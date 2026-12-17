@@ -40,6 +40,10 @@
                     <label class="form-label">Fecha <span class="text-danger">*</span></label>
                     <input type="date" name="fecha" class="form-control" value="{{ pedido.fecha|date:'Y-m-d' }}" required>
                 </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Nº Albarán del proveedor</label>
+                    <input type="text" name="numero_albaran" class="form-control" value="{{ pedido.numero_albaran|default:'' }}" placeholder="Ej: ALB-2026-001">
+                </div>
             </div>
 
             <div id="aviso-estado" class="alert alert-info d-none"></div>
