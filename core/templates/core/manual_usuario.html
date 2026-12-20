@@ -7,11 +7,11 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h2>📖 {% trans "Manual de Usuario - ERP Reciclaje" %}</h2>
-    <span class="badge bg-success fs-6">v2.2 - Edición Actualizada</span>
+    <span class="badge bg-success fs-6">v2.3 - Edición Actualizada</span>
 </div>
 
 <div class="alert alert-info shadow-sm">
-    <i class="bi bi-info-circle-fill"></i> <strong>Guía Definitiva:</strong> Este manual cubre todos los flujos del ERP, desde la creación de un pedido hasta la gestión de facturas agrupadas, pedidos negativos y el archivo para inspecciones.
+    <i class="bi bi-info-circle-fill"></i> <strong>Guía Definitiva:</strong> Este manual cubre todos los flujos del ERP, desde la creación de un pedido hasta la gestión de facturas agrupadas, pedidos negativos, prorrateo de comisiones y el archivo para inspecciones.
 </div>
 
 <!-- ÍNDICE -->
@@ -33,7 +33,7 @@
                 <ol start="5" class="mb-0">
                     <li><a href="#modulo5" class="text-decoration-none">Módulo 5: Finanzas (Facturas, Cobros y Pagos)</a></li>
                     <li><a href="#modulo6" class="text-decoration-none">Módulo 6: Casos Especiales (Facturas Agrupadas y Pedidos Negativos)</a></li>
-                    <li><a href="#modulo7" class="text-decoration-none">Módulo 7: Comisiones y Comerciales</a></li>
+                    <li><a href="#modulo7" class="text-decoration-none">Módulo 7: Comisiones y Comerciales (Prorrateo)</a></li>
                     <li><a href="#modulo8" class="text-decoration-none">Módulo 8: Archivo Cronológico e Inspecciones</a></li>
                 </ol>
             </div>
@@ -84,6 +84,7 @@
     <div class="card-body">
         <h6>3.1. Pedidos de Compra</h6>
         <p>Son los pedidos que haces a tus proveedores. Al crearlos, puedes añadir materiales y precios. Si el proveedor te ha dado un precio, lo pones aquí. El sistema calculará el total.</p>
+        <p><strong>Nº Albarán del proveedor:</strong> En el formulario del pedido (nuevo o editar) puedes rellenar el campo <strong>Nº Albarán del proveedor</strong>. Este número se usará en el Archivo Cronológico y en las facturas, y no depende de que exista una factura definitiva.</p>
         
         <h6>3.2. Pedidos de Venta y Orígenes</h6>
         <p>Cuando vendes material, <strong>debes asignar de qué pedido de compra viene</strong>. Para ello:</p>
@@ -92,6 +93,9 @@
             <li>Luego, en el bloque de <strong>Orígenes de compra</strong>, el desplegable solo te mostrará los pedidos de compra que contienen ese material.</li>
             <li>Asigna la cantidad y guarda.</li>
         </ol>
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> <strong>Nuevo:</strong> En la lista de pedidos verás indicadores visuales: <span class="badge bg-success">💰 Facturado</span> / <span class="badge bg-secondary">⏳ Sin Factura</span> y <span class="badge bg-info text-dark">🔗 Con Origen</span> / <span class="badge bg-danger">⚠️ Sin Origen</span>.
+        </div>
         
         <h6>3.3. Pedidos de Maquila</h6>
         <p>Son pedidos donde tú procesas material de un cliente. El sistema no te cobra el material, solo la mano de obra o el servicio.</p>
@@ -108,7 +112,7 @@
         <p>En un pedido de compra, ve a la sección <strong>Control de Pesadas por Camión</strong> y añade cada camión que llegue con su peso previsto y real. El sistema calculará la diferencia y el impacto económico.</p>
         
         <h6>4.2. Ajuste Global (Consolidado)</h6>
-        <p>En lugar de generar un ajuste por cada camión (lo cual ensucia la contabilidad), pulsa el botón rojo <strong>"Generar Ajuste Global"</strong>. El sistema sumará todas las diferencias de peso y creará <strong>una única Cuenta por Pagar o Cobrar</strong> con el total. Es la forma más limpia de hacerlo.</p>
+        <p>En lugar de generar un ajuste por cada camión, pulsa el botón rojo <strong>"Generar Ajuste Global"</strong>. El sistema sumará todas las diferencias de peso y creará <strong>una única Cuenta por Pagar o Cobrar</strong> con el total.</p>
         <div class="alert alert-warning">
             <i class="bi bi-exclamation-triangle"></i> <strong>Importante:</strong> Una vez generado el ajuste global, el peso real se consolida en el pedido. No podrás volver a generarlo a menos que elimines las pesadas.
         </div>
@@ -131,7 +135,7 @@
         <p>Es tu libro contable. Puedes exportarlo a Excel por trimestres para la gestoría. Asegúrate de que todas las facturas tengan su NIF y categoría correcta.</p>
 
         <h6>5.4. IVA Manual (para facturas con varios tipos de IVA)</h6>
-        <p>Si tienes una factura con varios tipos de IVA (como los tickets de supermercado), puedes usar el campo <strong>IVA Manual (€)</strong>. Introduce el importe total del IVA y el sistema ignorará el porcentaje. El campo del % se pondrá a 0 automáticamente.</p>
+        <p>Si tienes una factura con varios tipos de IVA, puedes usar el campo <strong>IVA Manual (€)</strong>. Introduce el importe total del IVA y el sistema ignorará el porcentaje.</p>
     </div>
 </div>
 
@@ -142,10 +146,10 @@
     </div>
     <div class="card-body">
         <h6>6.1. Facturas Agrupadas (Varios pedidos en una factura)</h6>
-        <p>Si un proveedor te pasa una sola factura por varios viajes, al crear o editar la factura, marca con los <strong>checkboxes</strong> los pedidos que incluye. El sistema los asociará todos a esa factura y los pedidos pasarán a "Facturados".</p>
+        <p>Si un proveedor te pasa una sola factura por varios viajes, al crear o editar la factura, marca con los <strong>checkboxes</strong> los pedidos que incluye. El sistema los asociará todos a esa factura.</p>
         
         <h6>6.2. Compra de Material a Precio Negativo (Nos pagan por llevarlo)</h6>
-        <p>Si compras un residuo y el proveedor te paga a ti, pon el precio en negativo. Al generar la factura desde el pedido, el sistema detectará automáticamente que es un importe negativo, cambiará el tipo a <strong>Ingreso</strong> y lo asociará a una <strong>Cuenta por Cobrar</strong> (ellos te deben a ti).</p>
+        <p>Si compras un residuo y el proveedor te paga a ti, pon el precio en negativo. Al generar la factura desde el pedido, el sistema detectará automáticamente que es un importe negativo, cambiará el tipo a <strong>Ingreso</strong> y lo asociará a una <strong>Cuenta por Cobrar</strong>.</p>
         <p>Si el proveedor no existía como cliente, el sistema lo creará automáticamente para que puedas emitirle la factura.</p>
     </div>
 </div>
@@ -153,13 +157,25 @@
 <!-- MÓDULO 7 -->
 <div id="modulo7" class="card card-custom mb-4">
     <div class="card-header bg-success text-white">
-        <h5 class="mb-0">7. Comisiones y Comerciales</h5>
+        <h5 class="mb-0">7. Comisiones y Comerciales (Prorrateo)</h5>
     </div>
     <div class="card-body">
         <h6>7.1. Configurar Comisiones</h6>
         <p>En cada pedido, puedes añadir una comisión a un comercial (por porcentaje, importe fijo o €/tn). El sistema calculará el importe automáticamente y lo restará del beneficio real del pedido.</p>
         
-        <h6>7.2. Pagar Comisiones</h6>
+        <h6>7.2. Prorrateo de comisiones entre ventas</h6>
+        <p>Cuando un pedido de compra se divide en varios pedidos de venta, la comisión del pedido de compra se <strong>prorratea</strong> entre las ventas según las toneladas que cada una se lleva de ese origen. Así, cada venta recibe solo la parte proporcional de la comisión, y el beneficio real de cada venta no se falsea con comisiones ajenas.</p>
+        
+        <h6>7.3. Desglose de comisiones por origen</h6>
+        <p>En el detalle de un pedido de venta, en el bloque <strong>Análisis económico de la operación</strong>, verás un desglose de comisiones con una fila por cada pedido de compra de origen, mostrando:</p>
+        <ul>
+            <li>Pedido de compra y proveedor.</li>
+            <li>Toneladas aportadas por ese origen.</li>
+            <li>Comisión total del pedido de compra.</li>
+            <li>Comisión prorrateada que le corresponde a esta venta.</li>
+        </ul>
+        
+        <h6>7.4. Pagar Comisiones</h6>
         <p>Ve a <strong>Finanzas > Comisiones</strong>. Verás a cada comercial y sus comisiones pendientes. Puedes marcarlas como pagadas y poner la fecha.</p>
     </div>
 </div>
@@ -174,8 +190,9 @@
         <ul>
             <li>Los materiales tengan su <strong>Código LER</strong>.</li>
             <li>Los proveedores tengan su <strong>NIMA</strong>.</li>
+            <li>Los pedidos tengan su <strong>Nº Albarán del proveedor</strong> (se usará en el archivo cronológico, incluso si no hay factura definitiva).</li>
         </ul>
-        <p>Si falta algún dato, la inspección podría no ser válida. Revisa la lista antes de imprimir.</p>
+        <p>El Archivo Cronológico busca primero el albarán en el pedido y, si no lo encuentra, en la factura asociada.</p>
     </div>
 </div>
 
