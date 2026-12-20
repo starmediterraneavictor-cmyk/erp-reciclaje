@@ -300,7 +300,7 @@ def dashboard_analisis(request):
     pedidos_completados = pedidos_mes.filter(estado='COMPLETADO').count()
     pedidos_pendientes = pedidos_mes.filter(estado='PENDIENTE').count()
 
-       # ============================================
+    # ============================================
     # BLOQUE 6: ANÁLISIS €/TN POR MATERIAL
     # ============================================
     materiales_ids = DetallePedido.objects.filter(
@@ -341,59 +341,33 @@ def dashboard_analisis(request):
             pedido__tipo__in=['VENTA_MAT', 'MAQUILA'],
             pedido__fecha__date__gte=fecha_inicio,
             pedido__fecha__date__lte=fecha_fin,
-        )
+        ).select_related('pedido')
 
         tn_vendidas = Decimal('0')
         importe_venta = Decimal('0')
         transporte_venta = Decimal('0')
         beneficio_total = Decimal('0')
         tn_con_beneficio = Decimal('0')
-        comisiones_total = Decimal('0')
 
+        # 🆕 Agrupamos por pedido de venta y usamos sus propiedades ya calculadas
+        pedidos_venta_ids = set(d.pedido_id for d in detalles_venta)
+        for pid in pedidos_venta_ids:
+            try:
+                pedido_v = Pedido.objects.get(id=pid)
+            except Pedido.DoesNotExist:
+                continue
+
+            if pedido_v.origenes_venta.exists() and pedido_v.beneficio_real_tn is not None:
+                beneficio_total += pedido_v.beneficio_real_total or Decimal('0')
+                tn_con_beneficio += pedido_v.total_kg
+
+        # Totales de venta (tn e importe) del material
         for d in detalles_venta:
             tn = Decimal(str(d.cantidad))
             precio_venta = Decimal(str(d.precio_unitario))
             tn_vendidas += tn
             importe_venta += tn * precio_venta
             transporte_venta += Decimal(str(d.transporte))
-
-            # Si la venta tiene orígenes → calcular beneficio real (restando transporte y comisiones)
-            if d.pedido.origenes_venta.exists():
-                for origen in d.pedido.origenes_venta.all():
-                    if origen.pedido_compra.total_kg > 0:
-                        # 1. Precio de compra del origen
-                        precio_compra_origen = origen.pedido_compra.total_importe / origen.pedido_compra.total_kg
-
-                        # 2. Transporte de la compra (prorrateado a los TN que nos llevamos)
-                        transporte_compra_tn = origen.pedido_compra.transporte_total / origen.pedido_compra.total_kg
-
-                        # 3. Transporte de la venta
-                        transporte_venta_tn = d.transporte / tn if tn > 0 else Decimal('0')
-
-                        # 4. Proporción de TN que corresponden a este origen
-                        proporcion = Decimal(str(origen.cantidad_tn)) / d.pedido.total_kg
-                        tn_origen = tn * proporcion
-
-                        # 5. Comisión prorrateada del pedido de compra
-                        comision_prorrateada = origen.pedido_compra.total_comisiones * (
-                            Decimal(str(origen.cantidad_tn)) / origen.pedido_compra.total_kg
-                        )
-                        comision_tn = comision_prorrateada / tn_origen if tn_origen > 0 else Decimal('0')
-
-                        # 6. BENEFICIO REAL (Venta - Compra - Transporte Compra - Transporte Venta - Comisión)
-                        beneficio_tn_real = (
-                            precio_venta
-                            - precio_compra_origen
-                            - transporte_compra_tn
-                            - transporte_venta_tn
-                            - comision_tn
-                        )
-
-                        beneficio_linea = beneficio_tn_real * tn_origen
-
-                        beneficio_total += beneficio_linea
-                        tn_con_beneficio += tn_origen
-                        comisiones_total += comision_prorrateada
 
         precio_venta_tn = (importe_venta / tn_vendidas) if tn_vendidas > 0 else None
 
