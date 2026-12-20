@@ -185,22 +185,20 @@ def detalle_pedido(request, pedido_id):
 
     cuenta_pagar_existente = None
     proforma_pagada = None
-    
+
     if pedido.tipo in ['COMPRA_MAT', 'MAQUILA']:
         # 🆕 BUSCAMOS LA FACTURA DEFINITIVA
-        # 1. Si ya hay una factura asociada, la usamos como referencia
         if factura_existente:
             cuenta_pagar_existente = CuentaPorPagar.objects.filter(
                 numero_factura=factura_existente.numero_factura
             ).first()
-        
-        # 2. Si no, buscamos por concepto (por si se creó manualmente)
+
         if not cuenta_pagar_existente:
             cuenta_pagar_existente = CuentaPorPagar.objects.filter(
                 concepto=f"Pedido {pedido.numero_pedido}"
             ).exclude(estado='ANULADO').first()
 
-        # 🆕 BUSCAMOS LA PROFORMA (Solo para el cartel informativo)
+        # 🆕 BUSCAMOS LA PROFORMA
         proforma_pagada = CuentaPorPagar.objects.filter(
             concepto__icontains=f"Proforma {pedido.numero_pedido}"
         ).exclude(estado='ANULADO').first()
@@ -212,21 +210,37 @@ def detalle_pedido(request, pedido_id):
     total_diferencia = total_real - total_previsto
     total_impacto = sum(p.impacto_economico for p in pesadas)
 
-    comisiones_origenes = 0
+    # 🆕 Prorrateo de comisiones de orígenes
+    comisiones_origenes = Decimal('0')
+    desglose_comisiones_origenes = []
+
     if pedido.tipo == 'VENTA_MAT' and pedido.origenes_venta.exists():
         for origen in pedido.origenes_venta.all():
             pedido_compra = origen.pedido_compra
             if pedido_compra.total_kg and pedido_compra.total_kg > 0:
-                proporcion = origen.cantidad_tn / pedido_compra.total_kg
-                comisiones_origenes += pedido_compra.total_comisiones * proporcion
+                proporcion = Decimal(str(origen.cantidad_tn)) / pedido_compra.total_kg
+                comision_origen = pedido_compra.total_comisiones * proporcion
             else:
-                comisiones_origenes += pedido_compra.total_comisiones
+                comision_origen = pedido_compra.total_comisiones
+                proporcion = Decimal('0')
+
+            comisiones_origenes += comision_origen
+
+            if comision_origen > 0:
+                desglose_comisiones_origenes.append({
+                    'pedido_compra': pedido_compra.numero_pedido,
+                    'pedido_compra_id': pedido_compra.id,
+                    'proveedor': pedido_compra.entidad_nombre,
+                    'cantidad_origen': origen.cantidad_tn,
+                    'comision_total_pedido_compra': pedido_compra.total_comisiones,
+                    'comision_prorrateada': comision_origen,
+                })
 
     context = {
         'pedido': pedido,
         'factura_existente': factura_existente,
         'cuenta_pagar_existente': cuenta_pagar_existente,
-        'proforma_pagada': proforma_pagada, # Pasamos la proforma
+        'proforma_pagada': proforma_pagada,
         'total_kg': pedido.total_kg,
         'total_importe': pedido.total_importe,
         'comerciales': Comercial.objects.filter(activo=True),
@@ -238,6 +252,7 @@ def detalle_pedido(request, pedido_id):
         'total_diferencia': total_diferencia,
         'total_impacto': total_impacto,
         'comisiones_origenes': comisiones_origenes,
+        'desglose_comisiones_origenes': desglose_comisiones_origenes,
     }
     return render(request, 'pedidos/detalle_pedido.html', context)
 

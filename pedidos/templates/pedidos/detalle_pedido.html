@@ -231,9 +231,22 @@
                             <td class="text-end">{{ pedido.total_comisiones|formato_es }} €</td>
                         </tr>
                         <tr>
-                            <td><strong>Comisiones de pedidos de compra asociados:</strong></td>
-                            <td class="text-end">{{ comisiones_origenes|formato_es }} €</td>
+                            <td colspan="2"><strong>Comisiones de pedidos de compra asociados (prorrateadas):</strong></td>
                         </tr>
+                        {% for d in desglose_comisiones_origenes %}
+                        <tr>
+                            <td>
+                                &nbsp;&nbsp;↳ <a href="{% url 'detalle_pedido' d.pedido_compra_id %}" class="text-decoration-none">
+                                    <strong>{{ d.pedido_compra }}</strong>
+                                </a>
+                                <small class="text-muted">({{ d.proveedor }})</small>
+                                — {{ d.cantidad_origen|formato_es }} tn de {{ d.comision_total_pedido_compra|formato_es }} € total
+                            </td>
+                            <td class="text-end">{{ d.comision_prorrateada|formato_es }} €</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="2" class="text-muted">Sin comisiones de orígenes.</td></tr>
+                        {% endfor %}
                         <tr class="table-warning">
                             <td><strong>TOTAL COMISIONES (restadas del beneficio):</strong></td>
                             <td class="text-end">
