@@ -311,12 +311,22 @@ class Pedido(models.Model):
     def beneficio_real_total(self):
         if self.beneficio_total is None:
             return None
-        # 🆕 Restamos las comisiones del propio pedido
+        
+        # 🆕 Comisiones propias del pedido de venta
         total_comisiones = self.total_comisiones
         
-        # 🆕 Restamos las comisiones de los pedidos de compra asociados
+        # 🆕 Comisiones de los orígenes, prorrateadas por las toneladas que esta venta se lleva
         for origen in self.origenes_venta.all():
-            total_comisiones += origen.pedido_compra.total_comisiones
+            pedido_compra = origen.pedido_compra
+            if pedido_compra.total_kg and pedido_compra.total_kg > 0:
+                # Proporción de toneladas que este origen aporta a la venta
+                proporcion = origen.cantidad_tn / pedido_compra.total_kg
+                # Comisión de la compra prorrateada
+                comision_origen_prorrateada = pedido_compra.total_comisiones * proporcion
+                total_comisiones += comision_origen_prorrateada
+            else:
+                # Si no hay toneladas en el pedido de compra, no se puede prorratear
+                total_comisiones += pedido_compra.total_comisiones
         
         return self.beneficio_total - total_comisiones
 

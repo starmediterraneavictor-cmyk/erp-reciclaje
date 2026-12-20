@@ -215,7 +215,12 @@ def detalle_pedido(request, pedido_id):
     comisiones_origenes = 0
     if pedido.tipo == 'VENTA_MAT' and pedido.origenes_venta.exists():
         for origen in pedido.origenes_venta.all():
-            comisiones_origenes += origen.pedido_compra.total_comisiones
+            pedido_compra = origen.pedido_compra
+            if pedido_compra.total_kg and pedido_compra.total_kg > 0:
+                proporcion = origen.cantidad_tn / pedido_compra.total_kg
+                comisiones_origenes += pedido_compra.total_comisiones * proporcion
+            else:
+                comisiones_origenes += pedido_compra.total_comisiones
 
     context = {
         'pedido': pedido,
