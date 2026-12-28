@@ -428,6 +428,42 @@ def dashboard_analisis(request):
         reverse=True
     )
 
+    # 🆕 DIAGNÓSTICO TEMPORAL: descuadre de tn_disponibles
+    diagnostico = []
+    for item in analisis_por_material:
+        if item['nombre'] == 'PP BIGBAG RAFIA':
+            mat = Material.objects.filter(nombre='PP BIGBAG RAFIA').first()
+            if mat:
+                pedidos_todos = Pedido.objects.filter(
+                    tipo__in=['COMPRA_MAT', 'MAQUILA'],
+                    detalles__material=mat,
+                ).distinct()
+                pedidos_analisis = pedidos_todos.exclude(
+                    estado__in=['PREVISION', 'CANCELADO']
+                ).filter(fecha__date__gte=fecha_inicio, fecha__date__lte=fecha_fin)
+
+                tn_todos = sum(p.tn_disponibles for p in pedidos_todos)
+                tn_analisis = sum(p.tn_disponibles for p in pedidos_analisis)
+
+                excluidos = pedidos_todos.exclude(id__in=pedidos_analisis.values('id'))
+                diagnostico.append({
+                    'material': item['nombre'],
+                    'tn_compradas_analisis': item['tn_compradas'],
+                    'tn_vendidas_analisis': item['tn_vendidas'],
+                    'tn_disponibles_todos': tn_todos,
+                    'tn_disponibles_filtro': tn_analisis,
+                    'descuadre': tn_todos - tn_analisis,
+                    'pedidos_excluidos': [
+                        {
+                            'numero': p.numero_pedido,
+                            'estado': p.estado,
+                            'fecha': p.fecha.date().strftime('%d/%m/%Y'),
+                            'tn_disp': p.tn_disponibles,
+                        }
+                        for p in excluidos
+                    ],
+                })
+
 
     # ============================================
     # CONTEXTO FINAL
@@ -458,6 +494,7 @@ def dashboard_analisis(request):
         'fecha_inicio': fecha_inicio,
         'fecha_fin': fecha_fin,
         'total_comisiones': float(total_comisiones),
+        'diagnostico': diagnostico,
     }
 
     return render(request, 'analisis/dashboard_analisis.html', context)
