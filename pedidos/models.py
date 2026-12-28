@@ -289,7 +289,8 @@ class Pedido(models.Model):
     def tn_disponibles(self):
         if self.tipo != 'COMPRA_MAT':
             return self.total_kg
-        
+        if self.estado in ['PREVISION', 'CANCELADO']:
+            return Decimal('0')
         # 🆕 1. Intentamos usar el peso real guardado
         if self.peso_real_tn is not None:
             base_tn = self.peso_real_tn
