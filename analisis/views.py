@@ -316,48 +316,9 @@ def dashboard_analisis(request):
         except Material.DoesNotExist:
             continue
 
-        # COMPRAS del material en el rango
-        detalles_compra = DetallePedido.objects.filter(
-            material=material,
-            pedido__tipo__in=['COMPRA_MAT', 'MAQUILA'],
-            pedido__fecha__date__gte=fecha_inicio,
-            pedido__fecha__date__lte=fecha_fin,
-        ).exclude(pedido__estado__in=['PREVISION', 'CANCELADO']).select_related('pedido')
-
-        # 🆕 Agrupamos por pedido de compra y usamos su tn_disponibles real
-        pedidos_compra_ids = set(d.pedido_id for d in detalles_compra)
-
-        tn_compradas = Decimal('0')
-        importe_compra = Decimal('0')
-        transporte_compra = Decimal('0')
-
-        for pid in pedidos_compra_ids:
-            pedido = Pedido.objects.get(id=pid)
-
-            # Toneladas disponibles reales de este pedido (ya descuenta ventas)
-            tn_disp = pedido.tn_disponibles
-            if tn_disp <= 0:
-                continue
-
-            # Prorrateamos el importe y transporte del pedido entre sus líneas
-            total_pedido_kg = pedido.total_kg or Decimal('0')
-            for d in pedido.detalles.all():
-                if d.material_id != material.id:
-                    continue
-                if total_pedido_kg > 0:
-                    proporcion = Decimal(str(d.cantidad)) / total_pedido_kg
-                else:
-                    proporcion = Decimal('0')
-
-                tn_linea = tn_disp * proporcion
-                tn_compradas += tn_linea
-                importe_compra += tn_linea * Decimal(str(d.precio_unitario))
-                transporte_compra += Decimal(str(d.transporte)) * proporcion
-
-        # 🆕 Precio medio de compra
-        precio_compra_tn = (importe_compra / tn_compradas) if tn_compradas > 0 else None
-
-        # VENTAS del material en el rango
+        # --------------------------------------------
+        # 1. VENTAS del material en el rango
+        # --------------------------------------------
         detalles_venta = DetallePedido.objects.filter(
             material=material,
             pedido__tipo__in=['VENTA_MAT', 'MAQUILA'],
@@ -371,7 +332,6 @@ def dashboard_analisis(request):
         beneficio_total = Decimal('0')
         tn_con_beneficio = Decimal('0')
 
-        # 🆕 Agrupamos por pedido de venta y usamos sus propiedades ya calculadas
         pedidos_venta_ids = set(d.pedido_id for d in detalles_venta)
         for pid in pedidos_venta_ids:
             try:
@@ -383,7 +343,6 @@ def dashboard_analisis(request):
                 beneficio_total += pedido_v.beneficio_real_total or Decimal('0')
                 tn_con_beneficio += pedido_v.total_kg
 
-        # Totales de venta (tn e importe) del material
         for d in detalles_venta:
             tn = Decimal(str(d.cantidad))
             precio_venta = Decimal(str(d.precio_unitario))
@@ -393,6 +352,50 @@ def dashboard_analisis(request):
 
         precio_venta_tn = (importe_venta / tn_vendidas) if tn_vendidas > 0 else None
 
+        # --------------------------------------------
+        # 2. COMPRAS: pedidos de compra/maquila del material
+        # --------------------------------------------
+        detalles_compra = DetallePedido.objects.filter(
+            material=material,
+            pedido__tipo__in=['COMPRA_MAT', 'MAQUILA'],
+            pedido__fecha__date__gte=fecha_inicio,
+            pedido__fecha__date__lte=fecha_fin,
+        ).exclude(pedido__estado__in=['PREVISION', 'CANCELADO']).select_related('pedido')
+
+        pedidos_compra_ids = set(d.pedido_id for d in detalles_compra)
+
+        # 2.1 Stock disponible real de esos pedidos
+        tn_disponibles_total = Decimal('0')
+        for pid in pedidos_compra_ids:
+            pedido_c = Pedido.objects.get(id=pid)
+            tn_disponibles_total += pedido_c.tn_disponibles
+
+        # 2.2 TN compradas = tn vendidas + tn disponibles (cuadre garantizado)
+        tn_compradas = tn_vendidas + tn_disponibles_total
+
+        # 2.3 Importe y transporte de compra (prorrateado por línea)
+        importe_compra = Decimal('0')
+        transporte_compra = Decimal('0')
+        for d in detalles_compra:
+            pedido = d.pedido
+            if pedido.peso_real_tn is not None:
+                tn_pedido = pedido.peso_real_tn
+            elif pedido.pesadas.exists():
+                tn_pedido = sum(p.peso_real_tn for p in pedido.pesadas.all())
+            else:
+                tn_pedido = pedido.total_kg
+
+            proporcion = (Decimal(str(d.cantidad)) / pedido.total_kg) if pedido.total_kg > 0 else Decimal('0')
+            tn_linea = tn_pedido * proporcion
+
+            importe_compra += tn_linea * Decimal(str(d.precio_unitario))
+            transporte_compra += Decimal(str(d.transporte)) * proporcion
+
+        precio_compra_tn = (importe_compra / tn_compradas) if tn_compradas > 0 else None
+
+        # --------------------------------------------
+        # 3. Cálculos finales
+        # --------------------------------------------
         tn_total = tn_vendidas
         transporte_total = transporte_compra + transporte_venta
         transporte_tn = (transporte_total / tn_total) if tn_total > 0 else None
@@ -421,6 +424,7 @@ def dashboard_analisis(request):
         key=lambda x: x['tn_compradas'] + x['tn_vendidas'],
         reverse=True
     )
+
 
     # ============================================
     # CONTEXTO FINAL
