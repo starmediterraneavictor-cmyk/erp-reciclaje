@@ -6,7 +6,7 @@ from decimal import Decimal
 from collections import defaultdict
 from django.contrib.auth.decorators import login_required
 
-from pedidos.models import Pedido, DetallePedido, Comision
+from pedidos.models import Pedido, DetallePedido, Comision, recalcular_stock_material
 from finanzas.models import Factura, CuentaPorPagar, CuentaPorCobrar
 from inventario.models import Material, Inventario
 from clientes.models import Cliente
@@ -46,7 +46,6 @@ def dashboard_analisis(request):
     # ============================================
     # BLOQUE 1: ANÁLISIS FINANCIERO (UNIFICADO)
     # ============================================
-    # --- Facturas del rango ---
     facturas_rango = Factura.objects.filter(
         fecha__gte=fecha_inicio,
         fecha__lte=fecha_fin
@@ -59,16 +58,13 @@ def dashboard_analisis(request):
         total=Sum('total')
     )['total'] or Decimal('0')
 
-    # 🆕 Restar las comisiones de los comerciales
-        
     comisiones_rango = Comision.objects.filter(
-            pedido__fecha__date__gte=fecha_inicio,
-            pedido__fecha__date__lte=fecha_fin
-        ).select_related('pedido')
-    
+        pedido__fecha__date__gte=fecha_inicio,
+        pedido__fecha__date__lte=fecha_fin
+    ).select_related('pedido')
+
     total_comisiones = sum((c.importe_comision for c in comisiones_rango), Decimal('0'))
 
-    # --- Cuentas por cobrar SIN factura (para no duplicar) ---
     cobros_rango = CuentaPorCobrar.objects.filter(
         fecha_emision__gte=fecha_inicio,
         fecha_emision__lte=fecha_fin,
@@ -80,7 +76,6 @@ def dashboard_analisis(request):
         Decimal('0')
     )
 
-    # --- Cuentas por pagar SIN factura (para no duplicar) ---
     pagos_rango = CuentaPorPagar.objects.filter(
         fecha_emision__gte=fecha_inicio,
         fecha_emision__lte=fecha_fin,
@@ -91,22 +86,18 @@ def dashboard_analisis(request):
         Decimal('0')
     )
 
-    # --- Totales ---
     total_ingresos = ingresos_facturas + ingresos_cuentas
     gastos_totales_sin_comisiones = gastos_facturas + gastos_cuentas
     total_gastos = gastos_totales_sin_comisiones + total_comisiones
 
-    # 🆕 Beneficio = Ingresos - Gastos - Comisiones
     beneficio = total_ingresos - total_gastos - total_comisiones
     margen_beneficio = (beneficio / total_ingresos * 100) if total_ingresos > 0 else 0
 
-    # --- Desglose de gastos por categoría ---
     categorias_gastos = defaultdict(Decimal)
 
     for f in facturas_rango.filter(tipo='GASTO').exclude(estado_pago='ANULADO'):
         categorias_gastos[f.get_categoria_display()] += f.total
 
-    # 🆕 Añadimos las comisiones como una categoría más
     if total_comisiones > 0:
         categorias_gastos['Comisiones comerciales'] += total_comisiones
 
@@ -115,7 +106,7 @@ def dashboard_analisis(request):
         for cat, imp in sorted(categorias_gastos.items(), key=lambda x: x[1], reverse=True)
     ]
 
-# --- Evolución mensual (últimos 6 meses) ---
+    # --- Evolución mensual (últimos 6 meses) ---
     evolucion = []
     for i in range(6):
         mes = mes_actual - i
@@ -144,7 +135,6 @@ def dashboard_analisis(request):
             ) if not c.tiene_factura), Decimal('0')
         )
 
-        # 🆕 COMISIONES DEL MES
         comisiones_mes = sum(
             (c.importe_comision for c in Comision.objects.filter(
                 pedido__fecha__date__month=mes,
@@ -154,13 +144,13 @@ def dashboard_analisis(request):
 
         ing_mes = ing_fact + ing_cuentas
         gas_mes = gas_fact + gas_cuentas
-        beneficio_mes = ing_mes - gas_mes - comisiones_mes  # 🆕 resta comisiones
+        beneficio_mes = ing_mes - gas_mes - comisiones_mes
 
         evolucion.append({
             'etiqueta': f"{mes}/{year}",
             'ingresos': float(ing_mes),
             'gastos': float(gas_mes),
-            'comisiones': float(comisiones_mes),  # 🆕
+            'comisiones': float(comisiones_mes),
             'beneficio': float(beneficio_mes),
         })
     evolucion.reverse()
@@ -194,16 +184,11 @@ def dashboard_analisis(request):
     # ============================================
     # BLOQUE 3: ANÁLISIS DE INVENTARIO
     # ============================================
-    from inventario.models import Material, Inventario
-    from pedidos.models import recalcular_stock_material
-
     inventario_analisis = []
     valor_total_inventario = 0
     alertas_stock = []
 
-    # 🆕 Usamos la misma lógica que el Dashboard Principal
     for material in Material.objects.all():
-        # Llamamos a la función que calcula el stock real (excluyendo previsiones)
         cantidad = float(recalcular_stock_material(material))
 
         valor = cantidad * float(material.precio_compra)
@@ -239,7 +224,6 @@ def dashboard_analisis(request):
             'color': color_estado,
         })
 
-    # Ordenamos por cantidad de mayor a menor
     inventario_analisis.sort(key=lambda x: x['cantidad'], reverse=True)
 
     # ============================================
@@ -247,7 +231,6 @@ def dashboard_analisis(request):
     # ============================================
     demanda_internacional = []
 
-    # Todos los clientes, sin filtrar por tipo, agrupados por país
     paises = (
         Cliente.objects
         .exclude(pais__isnull=True)
@@ -362,16 +345,8 @@ def dashboard_analisis(request):
             pedido__fecha__date__lte=fecha_fin,
         ).exclude(pedido__estado__in=['PREVISION', 'CANCELADO']).select_related('pedido')
 
-        pedidos_compra_ids = set(d.pedido_id for d in detalles_compra)
-
-        # 2.1 Stock disponible real de esos pedidos (mismos filtros que detalles_compra)
-        tn_disponibles_total = Decimal('0')
-        for pid in pedidos_compra_ids:
-            pedido_c = Pedido.objects.get(id=pid)
-            # Solo sumamos si el pedido está en el rango y no está en PREVISION/CANCELADO
-            if pedido_c.estado not in ['PREVISION', 'CANCELADO']:
-                if fecha_inicio <= pedido_c.fecha.date() <= fecha_fin:
-                    tn_disponibles_total += pedido_c.tn_disponibles
+        # 2.1 Stock disponible real del material (misma función que el Dashboard)
+        tn_disponibles_total = Decimal(str(recalcular_stock_material(material)))
 
         # 2.2 TN compradas = tn vendidas + tn disponibles (cuadre garantizado)
         tn_compradas = tn_vendidas + tn_disponibles_total
@@ -428,7 +403,7 @@ def dashboard_analisis(request):
         reverse=True
     )
 
-    # 🆕 DIAGNÓSTICO TEMPORAL: descuadre de tn_disponibles
+    # 🆕 DIAGNÓSTICO TEMPORAL (eliminar cuando cuadre)
     diagnostico = []
     for item in analisis_por_material:
         if item['nombre'] == 'PP BIGBAG RAFIA':
@@ -463,7 +438,6 @@ def dashboard_analisis(request):
                         for p in excluidos
                     ],
                 })
-
 
     # ============================================
     # CONTEXTO FINAL

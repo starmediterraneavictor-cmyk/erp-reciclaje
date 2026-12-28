@@ -245,7 +245,6 @@
     <h4 class="mb-0">💎 5. Análisis por Material </h4>
 </div>
 
-<!-- Gráfico -->
 {% if analisis_por_material %}
 <div class="card card-custom mb-4">
     <div class="card-body">
@@ -255,7 +254,6 @@
 </div>
 {% endif %}
 
-<!-- Tabla -->
 <div class="card card-custom mb-4">
     <div class="card-body">
         <h5>📋 Detalle por material</h5>
@@ -340,13 +338,48 @@
         {% endif %}
     </div>
 </div>
+
+<!-- 🆕 DIAGNÓSTICO TEMPORAL -->
+{% if diagnostico %}
+<div class="card card-custom mb-4 border-warning">
+    <div class="card-header bg-warning text-dark">
+        <h5 class="mb-0">🔍 Diagnóstico descuadre tn_disponibles (temporal)</h5>
+    </div>
+    <div class="card-body">
+        {% for d in diagnostico %}
+        <h6>{{ d.material }}</h6>
+        <table class="table table-sm table-bordered">
+            <tr><td><strong>TN Compradas (análisis)</strong></td><td>{{ d.tn_compradas_analisis|formato_es }}</td></tr>
+            <tr><td><strong>TN Vendidas (análisis)</strong></td><td>{{ d.tn_vendidas_analisis|formato_es }}</td></tr>
+            <tr><td><strong>TN Disponibles (todos)</strong></td><td>{{ d.tn_disponibles_todos|formato_es }}</td></tr>
+            <tr><td><strong>TN Disponibles (filtro análisis)</strong></td><td>{{ d.tn_disponibles_filtro|formato_es }}</td></tr>
+            <tr class="table-danger"><td><strong>DESCUADRE</strong></td><td>{{ d.descuadre|formato_es }}</td></tr>
+        </table>
+        {% if d.pedidos_excluidos %}
+        <h6>Pedidos que el análisis excluye pero tn_disponibles cuenta:</h6>
+        <table class="table table-sm">
+            <thead><tr><th>Pedido</th><th>Estado</th><th>Fecha</th><th>TN disp</th></tr></thead>
+            <tbody>
+                {% for p in d.pedidos_excluidos %}
+                <tr>
+                    <td>{{ p.numero }}</td>
+                    <td>{{ p.estado }}</td>
+                    <td>{{ p.fecha }}</td>
+                    <td>{{ p.tn_disp|formato_es }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
 {% endblock %}
 
 {% block scripts %}
 <script>
-    // ============================================
-    // 1. GRÁFICO DE EVOLUCIÓN MENSUAL
-    // ============================================
     const evolucionData = [
         {% for e in evolucion %}
         { etiqueta: "{{ e.etiqueta }}", ingresos: {{ e.ingresos|unlocalize }}, gastos: {{ e.gastos|unlocalize }}, comisiones: {{ e.comisiones|default:0|unlocalize }}, beneficio: {{ e.beneficio|unlocalize }} },
@@ -378,9 +411,6 @@
         });
     }
 
-    // ============================================
-    // 2. GRÁFICO: €/TN POR MATERIAL
-    // ============================================
     const materialesTnData = [
         {% for m in analisis_por_material %}
         {
@@ -435,39 +465,4 @@
         });
     }
 </script>
-{% if diagnostico %}
-<div class="card card-custom mb-4 border-warning">
-    <div class="card-header bg-warning text-dark">
-        <h5 class="mb-0">🔍 Diagnóstico descuadre tn_disponibles (temporal)</h5>
-    </div>
-    <div class="card-body">
-        {% for d in diagnostico %}
-        <h6>{{ d.material }}</h6>
-        <table class="table table-sm table-bordered">
-            <tr><td><strong>TN Compradas (análisis)</strong></td><td>{{ d.tn_compradas_analisis|formato_es }}</td></tr>
-            <tr><td><strong>TN Vendidas (análisis)</strong></td><td>{{ d.tn_vendidas_analisis|formato_es }}</td></tr>
-            <tr><td><strong>TN Disponibles (todos)</strong></td><td>{{ d.tn_disponibles_todos|formato_es }}</td></tr>
-            <tr><td><strong>TN Disponibles (filtro análisis)</strong></td><td>{{ d.tn_disponibles_filtro|formato_es }}</td></tr>
-            <tr class="table-danger"><td><strong>DESCUADRE</strong></td><td>{{ d.descuadre|formato_es }}</td></tr>
-        </table>
-        {% if d.pedidos_excluidos %}
-        <h6>Pedidos que el análisis excluye pero tn_disponibles cuenta:</h6>
-        <table class="table table-sm">
-            <thead><tr><th>Pedido</th><th>Estado</th><th>Fecha</th><th>TN disp</th></tr></thead>
-            <tbody>
-                {% for p in d.pedidos_excluidos %}
-                <tr>
-                    <td>{{ p.numero }}</td>
-                    <td>{{ p.estado }}</td>
-                    <td>{{ p.fecha }}</td>
-                    <td>{{ p.tn_disp|formato_es }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        {% endif %}
-        {% endfor %}
-    </div>
-</div>
-{% endif %}
 {% endblock %}
