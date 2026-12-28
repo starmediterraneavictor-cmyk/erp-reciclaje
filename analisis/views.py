@@ -317,7 +317,6 @@ def dashboard_analisis(request):
             continue
 
         # COMPRAS del material en el rango
-        # 🆕 Excluimos PREVISION y CANCELADO (no afectan al stock)
         detalles_compra = DetallePedido.objects.filter(
             material=material,
             pedido__tipo__in=['COMPRA_MAT', 'MAQUILA'],
@@ -330,7 +329,6 @@ def dashboard_analisis(request):
         transporte_compra = Decimal('0')
         for d in detalles_compra:
             pedido = d.pedido
-            # 🆕 Usamos peso real si existe, si no pesadas, si no previsto
             if pedido.peso_real_tn is not None:
                 tn_pedido = pedido.peso_real_tn
             elif pedido.pesadas.exists():
@@ -338,13 +336,15 @@ def dashboard_analisis(request):
             else:
                 tn_pedido = pedido.total_kg
 
-            # Proporción de esta línea sobre el total del pedido
             proporcion = (Decimal(str(d.cantidad)) / pedido.total_kg) if pedido.total_kg > 0 else Decimal('0')
             tn_linea = tn_pedido * proporcion
 
             tn_compradas += tn_linea
             importe_compra += tn_linea * Decimal(str(d.precio_unitario))
             transporte_compra += Decimal(str(d.transporte)) * proporcion
+
+        # 🆕 Calculamos el precio medio de compra
+        precio_compra_tn = (importe_compra / tn_compradas) if tn_compradas > 0 else None
 
         # VENTAS del material en el rango
         detalles_venta = DetallePedido.objects.filter(
