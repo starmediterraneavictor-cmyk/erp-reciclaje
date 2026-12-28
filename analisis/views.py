@@ -364,11 +364,14 @@ def dashboard_analisis(request):
 
         pedidos_compra_ids = set(d.pedido_id for d in detalles_compra)
 
-        # 2.1 Stock disponible real de esos pedidos
+        # 2.1 Stock disponible real de esos pedidos (mismos filtros que detalles_compra)
         tn_disponibles_total = Decimal('0')
         for pid in pedidos_compra_ids:
             pedido_c = Pedido.objects.get(id=pid)
-            tn_disponibles_total += pedido_c.tn_disponibles
+            # Solo sumamos si el pedido está en el rango y no está en PREVISION/CANCELADO
+            if pedido_c.estado not in ['PREVISION', 'CANCELADO']:
+                if fecha_inicio <= pedido_c.fecha.date() <= fecha_fin:
+                    tn_disponibles_total += pedido_c.tn_disponibles
 
         # 2.2 TN compradas = tn vendidas + tn disponibles (cuadre garantizado)
         tn_compradas = tn_vendidas + tn_disponibles_total
