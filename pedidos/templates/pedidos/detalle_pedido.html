@@ -266,7 +266,7 @@
                         <tr class="table-warning">
                             <td><strong>TOTAL COMISIONES (restadas del beneficio):</strong></td>
                             <td class="text-end">
-                                <strong>{{ pedido.total_comisiones|add:comisiones_origenes|formato_es }} €</strong>
+                                <strong>{{ pedido.total_comisiones|add:comisiones_origenes|floatformat:2 }} €</strong>
                             </td>
                         </tr>
                     </table>
