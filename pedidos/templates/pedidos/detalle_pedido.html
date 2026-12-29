@@ -229,7 +229,7 @@
                         <h3 class="mb-0">
                             {% if pedido.beneficio_real_tn >= 0 %}+{% endif %}{{ pedido.beneficio_real_tn|formato_es }} €
                         </h3>
-                        <small>(-{{ pedido.total_comisiones|add:comisiones_origenes|formato_es }} € en comisiones)</small>
+                        <small>(-{{ total_comisiones_origenes|formato_es }} € en comisiones)</small>
                     </div>
                 </div>
             </div>
@@ -266,7 +266,7 @@
                         <tr class="table-warning">
                             <td><strong>TOTAL COMISIONES (restadas del beneficio):</strong></td>
                             <td class="text-end">
-                                <strong>{{ pedido.total_comisiones|add:comisiones_origenes|floatformat:2 }} €</strong>
+                                <strong>{{ total_comisiones_origenes|formato_es }} €</strong>
                             </td>
                         </tr>
                     </table>
