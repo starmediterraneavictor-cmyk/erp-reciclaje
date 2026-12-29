@@ -336,6 +336,28 @@ class Pedido(models.Model):
         if self.total_kg == 0 or self.beneficio_real_total is None:
             return None
         return self.beneficio_real_total / self.total_kg
+
+    @property
+    def coste_total_tn(self):
+        """Coste total por tn: material + transporte + comisiones prorrateadas."""
+        if not self.origenes_venta.exists():
+            return None
+        coste_compra = self.coste_compra_tn or Decimal('0')
+        coste_trans = self.coste_transporte_tn or Decimal('0')
+        
+        # 🆕 Comisiones prorrateadas por tn
+        total_comisiones = self.total_comisiones
+        for origen in self.origenes_venta.all():
+            pedido_compra = origen.pedido_compra
+            if pedido_compra.total_kg and pedido_compra.total_kg > 0:
+                proporcion = origen.cantidad_tn / pedido_compra.total_kg
+                total_comisiones += pedido_compra.total_comisiones * proporcion
+            else:
+                total_comisiones += pedido_compra.total_comisiones
+        
+        comision_tn = total_comisiones / self.total_kg if self.total_kg > 0 else Decimal('0')
+        
+        return coste_compra + coste_trans + comision_tn
     
     class Meta:
         verbose_name = "Pedido"

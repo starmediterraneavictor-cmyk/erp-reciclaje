@@ -236,6 +236,13 @@ def detalle_pedido(request, pedido_id):
                     'comision_prorrateada': comision_origen,
                 })
 
+    # 🆕 Comisión total por tn
+    total_comisiones_origenes = pedido.total_comisiones + comisiones_origenes
+    if pedido.total_kg > 0:
+        comision_tn = total_comisiones_origenes / pedido.total_kg
+    else:
+        comision_tn = Decimal('0')
+
     context = {
         'pedido': pedido,
         'factura_existente': factura_existente,
@@ -253,6 +260,8 @@ def detalle_pedido(request, pedido_id):
         'total_impacto': total_impacto,
         'comisiones_origenes': comisiones_origenes,
         'desglose_comisiones_origenes': desglose_comisiones_origenes,
+        'comision_tn': comision_tn,
+        'total_comisiones_origenes': total_comisiones_origenes,
     }
     return render(request, 'pedidos/detalle_pedido.html', context)
 

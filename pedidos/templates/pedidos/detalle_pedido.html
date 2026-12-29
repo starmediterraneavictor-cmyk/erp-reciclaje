@@ -182,7 +182,7 @@
     </div>
     <div class="card-body">
         <div class="row">
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <div class="card border-0 bg-light">
                     <div class="card-body text-center">
                         <h6 class="text-muted mb-1">€/TN Venta</h6>
@@ -190,7 +190,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <div class="card border-0 bg-light">
                     <div class="card-body text-center">
                         <h6 class="text-muted mb-1">€/TN Compra origen</h6>
@@ -198,7 +198,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <div class="card border-0 bg-light">
                     <div class="card-body text-center">
                         <h6 class="text-muted mb-1">€/TN Transporte</h6>
@@ -206,7 +206,23 @@
                     </div>
                 </div>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
+                <div class="card border-0 bg-light">
+                    <div class="card-body text-center">
+                        <h6 class="text-muted mb-1">€/TN Comisión</h6>
+                        <h3 class="text-info mb-0">{{ comision_tn|formato_es }} €</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card border-0 bg-light">
+                    <div class="card-body text-center">
+                        <h6 class="text-muted mb-1">€/TN Coste Total</h6>
+                        <h3 class="text-danger mb-0">{{ pedido.coste_total_tn|formato_es }} €</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
                 <div class="card border-0 {% if pedido.beneficio_real_tn >= 0 %}bg-success{% else %}bg-danger{% endif %} text-white">
                     <div class="card-body text-center">
                         <h6 class="mb-1">€/TN Beneficio Real</h6>
